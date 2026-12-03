@@ -21,9 +21,9 @@
 const int32_t g_button_output_switch_index     = 26;
 const int32_t g_button_voltage_increase_index  = 15;
 const int32_t g_button_voltage_decrease_index  = 14;
-const int32_t g_output_leds_indices[]   = {2,1,0};
+const int32_t g_output_leds_indices[]   = {0,1,2};
 const int32_t g_output_leds_indices_size = sizeof(g_output_leds_indices)/sizeof(g_output_leds_indices[0]);
-const int32_t g_output_voltage_pins[]   = {6,7,8};
+const int32_t g_output_voltage_pins[]   = {9,11,13};
 const int32_t g_output_voltage_pins_size = sizeof(g_output_voltage_pins)/sizeof(g_output_voltage_pins[0]);
 const int32_t g_max_voltage             = 100;
 const int32_t g_min_pulse_width = 50;
