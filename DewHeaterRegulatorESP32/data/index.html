@@ -1,0 +1,35 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport"
+          content="width=device-width, initial-scale=1">
+
+    <title>Battery Monitor</title>
+
+    <link rel="stylesheet" href="uPlot.min.css">
+    <script src="uPlot.iife.min.js"></script>
+</head>
+
+<body>
+
+    <h1>Battery Monitor</h1>
+
+    <h2>Temperature</h2>
+    <div id="temperaturePlot"></div>
+
+    <h2>Humidity</h2>
+    <div id="humidityPlot"></div>
+
+    <script>
+        time = %TIME%;
+        temperature = %TEMPERATURE%;
+        humidity = %HUMIDITY%;
+    </script>
+
+    <script src="app.js"></script>
+
+
+
+</body>
+</html>
