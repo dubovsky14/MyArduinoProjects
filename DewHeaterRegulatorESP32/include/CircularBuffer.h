@@ -1,9 +1,31 @@
 #pragma once
 
+#include "shared_scoped_locks.h"
+
 #include <array>
 #include <vector>
-#include <mutex>
+#include <shared_mutex>
 
+
+template <typename T, unsigned int N>
+class CircularBuffer;
+
+template <typename T, unsigned int N>
+class FrozenBuffer {
+    public:
+        FrozenBuffer(std::shared_mutex *buffer_mutex, const CircularBuffer<T, N> *buffer) {
+            m_lock = std::make_shared<SharedMutexRAIIShared>(buffer_mutex);
+            m_buffer = buffer;
+        };
+
+        const CircularBuffer<T, N>& get_buffer() const {
+            return *m_buffer;
+        };
+
+    private:
+        std::shared_ptr<SharedMutexRAIIShared> m_lock = nullptr;
+        const CircularBuffer<T, N> *m_buffer = nullptr;
+};
 
 template <typename T, unsigned int N>
 class CircularBuffer {
@@ -14,7 +36,7 @@ class CircularBuffer {
         }
 
         void push(const T& item) {
-            std::lock_guard<std::mutex> lock(m_mutex);
+            SharedMutexRAIIExclusive write_lock(&m_shared_mutex);
             m_buffer[m_current_index] = item;
             m_current_index = (m_current_index + 1) % N;
             if (m_current_size < N) {
@@ -23,13 +45,13 @@ class CircularBuffer {
         }
 
         const T& latest() const {
-            std::lock_guard<std::mutex> lock(m_mutex);
+            SharedMutexRAIIShared lock(&m_shared_mutex);
             const unsigned int latestIndex = (m_current_index == 0 ? N : m_current_index) - 1;
             return m_buffer[latestIndex];
         }
 
         bool latest(T *item) const {
-            std::lock_guard<std::mutex> lock(m_mutex);
+            SharedMutexRAIIShared read_lock(&m_shared_mutex);
             if (m_current_size == 0) {
                 return false;
             }
@@ -38,7 +60,7 @@ class CircularBuffer {
         }
 
         unsigned int size() const {
-            std::lock_guard<std::mutex> lock(m_mutex);
+            SharedMutexRAIIShared read_lock(&m_shared_mutex);
             return m_current_size;
         }
 
@@ -47,7 +69,7 @@ class CircularBuffer {
         }
 
         std::vector<T> get_latest_n(unsigned int n = N) const {
-            std::lock_guard<std::mutex> lock(m_mutex);
+            SharedMutexRAIIShared read_lock(&m_shared_mutex);
             if (n > m_current_size) {
                 n = m_current_size;
             }
@@ -60,13 +82,26 @@ class CircularBuffer {
         }
 
         bool empty() const {
-            std::lock_guard<std::mutex> lock(m_mutex);
+            SharedMutexRAIIShared read_lock(&m_shared_mutex);
             return m_current_size == 0;
+        }
+
+        FrozenBuffer<T, N> get_frozen() const {
+            return FrozenBuffer<T, N>(&m_shared_mutex, this);
+        };
+
+        const T& operator[](unsigned int index) const {
+            SharedMutexRAIIShared read_lock(&m_shared_mutex);
+            if (index >= m_current_size) {
+                throw std::out_of_range("Index out of range");
+            }
+            unsigned int actual_index = (m_current_index + N - m_current_size + index) % N;
+            return m_buffer[actual_index];
         }
 
     private:
         std::array<T, N> m_buffer;
         unsigned int m_current_index = 0;
         unsigned int m_current_size = 0;
-        mutable std::mutex m_mutex;
+        mutable std::shared_mutex m_shared_mutex;
 };

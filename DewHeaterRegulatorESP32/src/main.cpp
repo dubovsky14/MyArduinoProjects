@@ -14,8 +14,11 @@
 #include <vector>
 #include <map>
 #include <memory>
+#include <limits>
 
-CircularBuffer<Measurement, 3600> measurement_buffer;
+#define CIRCULAR_BUFFER_SIZE 3600
+
+CircularBuffer<Measurement, CIRCULAR_BUFFER_SIZE> measurement_buffer;
 
 AsyncWebServer server(80);
 AsyncEventSource events("/events");
@@ -30,11 +33,13 @@ IPAddress subnet(255, 255, 255, 0);
 const char* ssid     = "ESP32-Access-Point";
 const char* password = "123456789";
 
+const int g_measurement_interval_ms = 100;
+
 void measurementTask(void *parameters)
 {
     TickType_t lastWakeTime = xTaskGetTickCount();
 
-    const TickType_t period = pdMS_TO_TICKS(100);
+    const TickType_t period = pdMS_TO_TICKS(g_measurement_interval_ms);
 
     while (true) {
 
@@ -137,40 +142,7 @@ void setup()
 
     server.on("/", HTTP_GET,
         [](AsyncWebServerRequest *request) {
-            const std::vector<Measurement> measurements = measurement_buffer.get_latest_n();
-            std::string time_string = "[";
-            std::string temperature_string = "[";
-            std::string humidity_string = "[";
-
-            for (size_t i = 0; i < measurements.size(); ++i) {
-                if (i > 0) {
-                    time_string += ",";
-                    temperature_string += ",";
-                    humidity_string += ",";
-                }
-                time_string += std::to_string(measurements[i].timestamp / 1000.0);
-                temperature_string += std::to_string(measurements[i].temperature);
-                humidity_string += std::to_string(measurements[i].humidity);
-            }
-
-            time_string += "]";
-            temperature_string += "]";
-            humidity_string += "]";
-
-            Serial.print("Size of time string: ");
-            Serial.println(time_string.size());
-
-            Serial.print("Size of temperature string: ");
-            Serial.println(temperature_string.size());
-
-            Serial.print("Size of humidity string: ");
-            Serial.println(humidity_string.size());
-
-            std::shared_ptr<std::map<String, std::string>> variables = std::make_shared<std::map<String, std::string>>();
-            (*variables)["TIME"] = std::move(time_string);
-            (*variables)["TEMPERATURE"] = std::move(temperature_string);
-            (*variables)["HUMIDITY"] = std::move(humidity_string);
-
+            std::shared_ptr<FrozenBuffer<Measurement, CIRCULAR_BUFFER_SIZE>> frozen_buffer = std::make_shared<FrozenBuffer<Measurement, CIRCULAR_BUFFER_SIZE>>(measurement_buffer.get_frozen());
 
             Serial.print("Current memory available: ");
             Serial.println(ESP.getFreeHeap());
@@ -184,24 +156,42 @@ void setup()
                 "/index.html",
                 "text/html",
                 false,
-                [variables](const String &key) -> String {
+                [frozen_buffer](const String &key) -> String {
 
-                    auto it = variables->find(key);
-
-                    if (it != variables->end()) {
-                        Serial.print("Found variable: ");
-                        Serial.println(it->first);
-                        Serial.print("Size: ");
-                        Serial.println(it->second.length());
-                        return String(it->second.c_str());
+                    const CircularBuffer<Measurement, CIRCULAR_BUFFER_SIZE>& buffer = frozen_buffer->get_buffer();
+                    const int current_size = buffer.size();
+                    if (key == "TIME") {
+                        String time_string = "[";
+                        for (size_t i = 0; i < current_size; ++i) {
+                            if (i > 0) {
+                                time_string += ",";
+                            }
+                            time_string += String(buffer[i].timestamp / 1000.0);
+                        }
+                        time_string += "]";
+                        return time_string;
                     }
-
-                    Serial.print("Unknown variable: ");
-                    Serial.println(key);
-
-                    Serial.println("Available variables:");
-                    for (const auto &pair : *variables) {
-                        Serial.println(pair.first);
+                    if (key == "TEMPERATURE") {
+                        String temperature_string = "[";
+                        for (size_t i = 0; i < current_size; ++i) {
+                            if (i > 0) {
+                                temperature_string += ",";
+                            }
+                            temperature_string += String(buffer[i].temperature);
+                        }
+                        temperature_string += "]";
+                        return temperature_string;
+                    }
+                    if (key == "HUMIDITY") {
+                        String humidity_string = "[";
+                        for (size_t i = 0; i < current_size; ++i) {
+                            if (i > 0) {
+                                humidity_string += ",";
+                            }
+                            humidity_string += String(buffer[i].humidity);
+                        }
+                        humidity_string += "]";
+                        return humidity_string;
                     }
                     return String();
                 }
