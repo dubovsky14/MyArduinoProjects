@@ -1,0 +1,31 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport"
+          content="width=device-width, initial-scale=1">
+
+    <title>Battery Monitor</title>
+
+</head>
+
+<body>
+
+    <center>
+    <h1>Battery Monitor</h1>
+
+    <h2>Output control</h2>
+    <form action="/set_output_voltage_post" method="post">
+        Output #1: <input type="number" name="output_0" min="0" max="100" value="%OUTPUT_0%"><br>
+        Output #2: <input type="number" name="output_1" min="0" max="100" value="%OUTPUT_1%"><br>
+        Output #3: <input type="number" name="output_2" min="0" max="100" value="%OUTPUT_2%"><br>
+        <input type="submit" value="Set Output Voltage">
+    </form>
+
+    <a href="/">Back to main page</a>
+
+
+
+    </center>
+</body>
+</html>

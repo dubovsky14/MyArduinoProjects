@@ -36,6 +36,15 @@ const char* password = "123456789";
 
 const int g_measurement_interval_ms = 100;
 
+std::array<unsigned char, 3> g_output_pin_numbers = {25, 26, 27};
+std::array<unsigned char, 3> g_output_pin_states = {0, 0, 0};
+
+void update_output_pins() {
+    for (size_t i = 0; i < g_output_pin_numbers.size(); i++) {
+        analogWrite(g_output_pin_numbers[i], (int(g_output_pin_states[i])*255)/100);
+    }
+}
+
 void measurementTask(void *parameters)
 {
     TickType_t lastWakeTime = xTaskGetTickCount();
@@ -76,6 +85,11 @@ void measurementTask(void *parameters)
 void setup()
 {
     Serial.begin(115200);
+
+    for (unsigned char pin : g_output_pin_numbers) {
+        pinMode(pin, OUTPUT);
+        update_output_pins();
+    }
 
     WiFi.mode(WIFI_AP);
     WiFi.softAPConfig(local_IP, gateway, subnet);
@@ -193,6 +207,47 @@ void setup()
             );
         }
     );
+
+    auto output_control_lambda = [](AsyncWebServerRequest *request) {
+        String output_states = "";
+        for (size_t i = 0; i < g_output_pin_states.size(); ++i) {
+            output_states += "Output " + String(i) + ": " + String(g_output_pin_states[i]) + "<br>";
+        }
+        request->send(
+                LittleFS,
+                "/output_control.html",
+                "text/html",
+                false,
+                [output_states](const String &key) -> String {
+                    if (key == "OUTPUT_0") {
+                        return String(g_output_pin_states[0]);
+                    }
+                    if (key == "OUTPUT_1") {
+                        return String(g_output_pin_states[1]);
+                    }
+                    if (key == "OUTPUT_2") {
+                        return String(g_output_pin_states[2]);
+                    }
+                    return String();
+                }
+        );
+    };
+
+    server.on("/set_output_voltage_post", HTTP_POST, [output_control_lambda](AsyncWebServerRequest *request) {
+        for (unsigned int i_output = 0; i_output < g_output_pin_states.size(); i_output++)  {
+            if (request->hasParam("output_" + String(i_output), true)) {
+                int output_value = request->getParam("output_" + String(i_output), true)->value().toInt();
+                if (output_value < 0)   output_value = 0;
+                if (output_value > 100) output_value = 100;
+                g_output_pin_states[i_output] = output_value;
+            }
+        }
+        update_output_pins();
+        output_control_lambda(request);
+        //request->send(400, "text/plain", "Invalid parameters");
+    });
+
+    server.on("/output_control", HTTP_GET, output_control_lambda);
 
     server.onNotFound(
         [](AsyncWebServerRequest *request) {
