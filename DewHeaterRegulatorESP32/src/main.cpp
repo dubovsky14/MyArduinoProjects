@@ -6,7 +6,7 @@
 #include <ESPAsyncWebServer.h>
 #include <Adafruit_AHTX0.h>
 
-#include "CircularBuffer.h"
+#include "TimeSeriesBuffer.h"
 #include "Measurement.h"
 
 #include <cmath>
@@ -16,9 +16,10 @@
 #include <memory>
 #include <limits>
 
-#define CIRCULAR_BUFFER_SIZE 3600
+#define BUFFER_SIZE 1000
+#define MEASUREMENT_CHANNELS 2
 
-CircularBuffer<Measurement, CIRCULAR_BUFFER_SIZE> measurement_buffer;
+TimeSeriesBuffer<float, MEASUREMENT_CHANNELS> measurement_buffer(BUFFER_SIZE); // 2 channels: temperature and humidity
 
 AsyncWebServer server(80);
 AsyncEventSource events("/events");
@@ -42,20 +43,16 @@ void measurementTask(void *parameters)
     const TickType_t period = pdMS_TO_TICKS(g_measurement_interval_ms);
 
     while (true) {
-
-        Measurement measurement;
-
-        measurement.timestamp = millis();
         sensors_event_t humidity, temp;
         aht.getEvent(&humidity, &temp);
 
         // Simulated sensor readings
-        measurement.temperature = temp.temperature;
-
-        measurement.humidity = humidity.relative_humidity;
+        std::array<float, MEASUREMENT_CHANNELS> measurement;
+        measurement[0] = temp.temperature;
+        measurement[1] = humidity.relative_humidity;
 
         // Thread-safe insertion
-        measurement_buffer.push(measurement);
+        measurement_buffer.push(measurement, millis());
 
         // Send the new measurement to connected browsers
         char json[128];
@@ -64,9 +61,9 @@ void measurementTask(void *parameters)
             json,
             sizeof(json),
             "{\"time\":%.3f,\"temperature\":%.3f,\"humidity\":%.3f}",
-            measurement.timestamp / 1000.0,
-            measurement.temperature,
-            measurement.humidity
+            millis() / 1000.0,
+            measurement[0],
+            measurement[1]
         );
 
         events.send(json, "measurement");
@@ -101,9 +98,10 @@ void setup()
         HTTP_GET,
         [](AsyncWebServerRequest *request) {
 
-            Measurement measurement;
+            std::array<float, MEASUREMENT_CHANNELS> measurement;
+            uint32_t time;
 
-            if (!measurement_buffer.latest(&measurement)) {
+            if (!measurement_buffer.latest(&measurement, &time)) {
 
                 request->send(
                     503,
@@ -120,9 +118,9 @@ void setup()
                 json,
                 sizeof(json),
                 "{\"time\":%.3f,\"temperature\":%.3f,\"humidity\":%.3f}",
-                measurement.timestamp / 1000.0,
-                measurement.temperature,
-                measurement.humidity
+                time / 1000.0,
+                measurement[0],
+                measurement[1]
             );
 
             request->send(
@@ -137,12 +135,9 @@ void setup()
 
     server.serveStatic("/", LittleFS, "/");
 
-    //server.serveStatic("/", LittleFS, "/")
-    //      .setDefaultFile("index.html");
-
     server.on("/", HTTP_GET,
         [](AsyncWebServerRequest *request) {
-            std::shared_ptr<FrozenBuffer<Measurement, CIRCULAR_BUFFER_SIZE>> frozen_buffer = std::make_shared<FrozenBuffer<Measurement, CIRCULAR_BUFFER_SIZE>>(measurement_buffer.get_frozen());
+            std::shared_ptr<TimeSeriesFrozenBuffer<float, MEASUREMENT_CHANNELS>> frozen_buffer = std::make_shared<TimeSeriesFrozenBuffer<float, MEASUREMENT_CHANNELS>>(measurement_buffer.get_frozen());
 
             Serial.print("Current memory available: ");
             Serial.println(ESP.getFreeHeap());
@@ -158,7 +153,7 @@ void setup()
                 false,
                 [frozen_buffer](const String &key) -> String {
 
-                    const CircularBuffer<Measurement, CIRCULAR_BUFFER_SIZE>& buffer = frozen_buffer->get_buffer();
+                    const TimeSeriesBuffer<float, MEASUREMENT_CHANNELS>& buffer = frozen_buffer->get_buffer();
                     const int current_size = buffer.size();
                     if (key == "TIME") {
                         String time_string = "[";
@@ -166,7 +161,7 @@ void setup()
                             if (i > 0) {
                                 time_string += ",";
                             }
-                            time_string += String(buffer[i].timestamp / 1000.0);
+                            time_string += String(buffer.get_time_at_index(i) / 1000.0);
                         }
                         time_string += "]";
                         return time_string;
@@ -177,7 +172,7 @@ void setup()
                             if (i > 0) {
                                 temperature_string += ",";
                             }
-                            temperature_string += String(buffer[i].temperature);
+                            temperature_string += String(buffer.get_data_at_index(i)[0]);
                         }
                         temperature_string += "]";
                         return temperature_string;
@@ -188,7 +183,7 @@ void setup()
                             if (i > 0) {
                                 humidity_string += ",";
                             }
-                            humidity_string += String(buffer[i].humidity);
+                            humidity_string += String(buffer.get_data_at_index(i)[1]);
                         }
                         humidity_string += "]";
                         return humidity_string;
