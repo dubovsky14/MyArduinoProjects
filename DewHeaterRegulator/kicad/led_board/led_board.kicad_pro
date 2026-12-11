@@ -263,20 +263,7 @@
     "equivalence_files": []
   },
   "erc": {
-    "erc_exclusions": [
-      [
-        "power_pin_not_driven|1841500|406400|2153cf87-ccb2-40b6-86ab-0500a48e0b0a|00000000-0000-0000-0000-000000000000|/7f380b7d-7222-4cf9-91c3-bd9df6abd1c5|/7f380b7d-7222-4cf9-91c3-bd9df6abd1c5|",
-        ""
-      ],
-      [
-        "power_pin_not_driven|1841500|431800|8694e080-89a4-4d36-b3e5-30e391e2ff67|00000000-0000-0000-0000-000000000000|/7f380b7d-7222-4cf9-91c3-bd9df6abd1c5|/7f380b7d-7222-4cf9-91c3-bd9df6abd1c5|",
-        ""
-      ],
-      [
-        "power_pin_not_driven|1841500|698500|261ce964-6323-4838-b78a-a5546b237f8f|00000000-0000-0000-0000-000000000000|/7f380b7d-7222-4cf9-91c3-bd9df6abd1c5|/7f380b7d-7222-4cf9-91c3-bd9df6abd1c5|",
-        ""
-      ]
-    ],
+    "erc_exclusions": [],
     "meta": {
       "version": 0
     },
@@ -523,7 +510,7 @@
         "pcb_color": "rgba(0, 0, 0, 0.000)",
         "priority": 2147483647,
         "schematic_color": "rgba(0, 0, 0, 0.000)",
-        "track_width": 0.5,
+        "track_width": 0.2,
         "tuning_profile": "",
         "via_diameter": 0.6,
         "via_drill": 0.3,
@@ -541,7 +528,7 @@
     "last_paths": {
       "idf": "",
       "netlist": "",
-      "plot": "/home/dubovsky/Documents/temp/20261124_plosaky/gerber_files/led_board/",
+      "plot": "",
       "specctra_dsn": "",
       "step": "",
       "vrml": ""
@@ -684,14 +671,6 @@
     "meta": {
       "version": 1
     },
-    "ngspice": {
-      "fix_include_paths": true,
-      "meta": {
-        "version": 0
-      },
-      "model_mode": 4,
-      "workbook_filename": ""
-    },
     "page_layout_descr_file": "",
     "plot_directory": "",
     "reuse_designators": true,
@@ -702,24 +681,15 @@
         "filename": "led_board.kicad_sch",
         "name": "led_board",
         "uuid": "7f380b7d-7222-4cf9-91c3-bd9df6abd1c5"
-      },
-      {
-        "filename": "led_board.kicad_sch",
-        "name": "led_board",
-        "uuid": "db673fd8-df05-417d-9ed2-c0ca368a2ac5"
       }
     ],
-    "used_designators": "#PWR1-3,D1-3,J1-2,R1-6,SW1-3,U1-3",
+    "used_designators": "",
     "variants": []
   },
   "sheets": [
     [
       "7f380b7d-7222-4cf9-91c3-bd9df6abd1c5",
       "led_board"
-    ],
-    [
-      "db673fd8-df05-417d-9ed2-c0ca368a2ac5",
-      "regulator_main_board"
     ]
   ],
   "text_variables": {},

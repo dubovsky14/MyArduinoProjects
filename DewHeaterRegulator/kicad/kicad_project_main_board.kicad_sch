@@ -3777,7 +3777,7 @@
 				(justify left)
 			)
 		)
-		(property "Footprint" "MountingHole:MountingHole_3.2mm_M3"
+		(property "Footprint" "MountingHole:MountingHole_4.3mm_M4_ISO14580_Pad"
 			(at 36.83 88.9 0)
 			(hide yes)
 			(show_name no)
@@ -4191,7 +4191,7 @@
 				(justify left)
 			)
 		)
-		(property "Footprint" "MountingHole:MountingHole_3.2mm_M3"
+		(property "Footprint" "MountingHole:MountingHole_4.3mm_M4_ISO14580_Pad"
 			(at 36.83 80.01 0)
 			(hide yes)
 			(show_name no)
@@ -4975,7 +4975,7 @@
 				(justify left)
 			)
 		)
-		(property "Footprint" "MountingHole:MountingHole_3.2mm_M3"
+		(property "Footprint" "MountingHole:MountingHole_4.3mm_M4_ISO14580_Pad"
 			(at 36.83 105.41 0)
 			(hide yes)
 			(show_name no)
@@ -5530,7 +5530,7 @@
 				(justify left)
 			)
 		)
-		(property "Footprint" "MountingHole:MountingHole_3.2mm_M3"
+		(property "Footprint" "MountingHole:MountingHole_4.3mm_M4_ISO14580_Pad"
 			(at 36.83 97.79 0)
 			(hide yes)
 			(show_name no)
@@ -6833,7 +6833,7 @@
 				(justify left)
 			)
 		)
-		(property "Footprint" "MountingHole:MountingHole_3.2mm_M3"
+		(property "Footprint" "MountingHole:MountingHole_4.3mm_M4_ISO14580_Pad"
 			(at 36.83 72.39 0)
 			(hide yes)
 			(show_name no)
@@ -7226,7 +7226,7 @@
 				(justify left)
 			)
 		)
-		(property "Footprint" "MountingHole:MountingHole_3.2mm_M3"
+		(property "Footprint" "MountingHole:MountingHole_4.3mm_M4_ISO14580_Pad"
 			(at 36.83 113.03 0)
 			(hide yes)
 			(show_name no)
