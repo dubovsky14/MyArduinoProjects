@@ -5,9 +5,11 @@
 #include <AsyncTCP.h>
 #include <ESPAsyncWebServer.h>
 #include <Adafruit_AHTX0.h>
+#include <Adafruit_SSD1306.h>
 
 #include "TimeSeriesBuffer.h"
 #include "Measurement.h"
+#include "utils.h"
 
 #include <cmath>
 #include <string>
@@ -15,9 +17,15 @@
 #include <map>
 #include <memory>
 #include <limits>
+#include <mutex>
 
 #define BUFFER_SIZE 1000
 #define MEASUREMENT_CHANNELS 2
+
+#define OLED_WIDTH 128
+#define OLED_HEIGHT 64
+
+#define OLED_ADDR   0x3C
 
 TimeSeriesBuffer<float, MEASUREMENT_CHANNELS> measurement_buffer(BUFFER_SIZE); // 2 channels: temperature and humidity
 
@@ -38,6 +46,27 @@ const int g_measurement_interval_ms = 100;
 
 std::array<unsigned char, 3> g_output_pin_numbers = {25, 26, 27};
 std::array<unsigned char, 3> g_output_pin_states = {0, 0, 0};
+const int32_t g_output_voltage_pins_size = g_output_pin_numbers.size();
+
+
+const int32_t g_button_output_switch_index     = 4;
+const int32_t g_button_voltage_increase_index  = 2;
+const int32_t g_button_voltage_decrease_index  = 15;
+
+std::array<unsigned char, 3> g_output_leds_indices = {14, 12, 13};
+int32_t g_current_output_pin = 0;   // 3 = show current, voltage and total charge
+int32_t g_last_change_time = 0;
+const int32_t g_max_output = 100;
+
+
+Adafruit_SSD1306 g_display(OLED_WIDTH, OLED_HEIGHT);
+
+void switch_output_pin() {
+    g_current_output_pin = (g_current_output_pin + 1) % (g_output_voltage_pins_size+1);
+
+    Serial.print("New output pin: ");
+    Serial.println(g_current_output_pin);
+}
 
 void update_output_pins() {
     for (size_t i = 0; i < g_output_pin_numbers.size(); i++) {
@@ -45,8 +74,62 @@ void update_output_pins() {
     }
 }
 
-void measurementTask(void *parameters)
-{
+void decrease_output_voltage() {
+    if (g_current_output_pin == g_output_voltage_pins_size) {
+        return;
+    }
+    g_output_pin_states[g_current_output_pin] = (g_output_pin_states[g_current_output_pin] + g_max_output) % (g_max_output+1);
+    update_output_pins();
+}
+
+
+void increase_output_voltage() {
+    if (g_current_output_pin == g_output_voltage_pins_size) {
+        return;
+    }
+    g_output_pin_states[g_current_output_pin] = (g_output_pin_states[g_current_output_pin] + 1) % (g_max_output+1);
+    update_output_pins();
+}
+
+void turn_off_all_leds() {
+    for (const int32_t i_led : g_output_leds_indices) {
+        digitalWrite(i_led, LOW);
+    }
+    g_display.clearDisplay();
+    g_display.display();
+}
+
+void update_leds() {
+    for (int32_t i_led = 0; i_led < g_output_leds_indices.size(); i_led++) {
+        if (i_led == g_current_output_pin)  {
+            digitalWrite(g_output_leds_indices[i_led], HIGH);
+        }
+        else {
+            digitalWrite(g_output_leds_indices[i_led], LOW);
+        }
+    }
+    if (g_current_output_pin < g_output_voltage_pins_size) {
+        const std::string message = std::to_string(g_output_pin_states[g_current_output_pin]) + " %";
+        print_messages_to_display(&g_display, {message}, 3);
+    }
+    else {
+        std::array<float, MEASUREMENT_CHANNELS> measurement;
+        uint32_t time;
+
+        if (!measurement_buffer.latest(&measurement, &time)) {
+            return;
+        }
+        std::vector<std::string> messages   =   {
+                std::to_string(measurement[0]).substr(0,5) + " C",
+                std::to_string(measurement[1]).substr(0,5) + " %",
+                get_time_string(millis())
+        };
+        print_messages_to_display(&g_display, messages, 2);
+    }
+}
+
+
+void measurement_task(void *parameters)  {
     TickType_t lastWakeTime = xTaskGetTickCount();
 
     const TickType_t period = pdMS_TO_TICKS(g_measurement_interval_ms);
@@ -267,7 +350,7 @@ void setup()
     }
 
     if (xTaskCreate(
-            measurementTask,
+            measurement_task,
             "Measurement",
             4096,
             nullptr,
@@ -277,10 +360,48 @@ void setup()
 
         Serial.println("Failed to create measurement task");
     }
+
+    // put your setup code here, to run once:
+    pinMode(g_button_output_switch_index, INPUT);
+    pinMode(g_button_voltage_increase_index, INPUT);
+    pinMode(g_button_voltage_decrease_index, INPUT);
+
+    for (const int32_t i_led : g_output_leds_indices) {
+        pinMode(i_led, OUTPUT);
+        digitalWrite(i_led, HIGH);
+    }
+
+    g_display.begin(SSD1306_SWITCHCAPVCC, OLED_ADDR);
+    print_messages_to_display(&g_display, {"Hello"}, 3);
+    delay(1000);
+
 }
 
-void loop()
-{
-    delay(1000);
-    Serial.println("Looping...");
+void loop()     {
+
+    if (millis() - g_last_change_time > 15000 && g_current_output_pin < g_output_voltage_pins_size) {
+        turn_off_all_leds();
+    }
+    else {
+        update_leds();
+    }
+
+    auto process_button_signal = [](int32_t button_index, void (*action)()) {
+        bool button_pressed = false;
+        if (digitalRead(button_index) == HIGH) {
+            button_pressed = true;
+            delay(50);
+        }
+        if (button_pressed && digitalRead(button_index) == HIGH) {  // breadboard is too small, I can't fit a capacitor there :D
+            action();
+            update_leds();
+            g_last_change_time = millis();
+        }
+    };
+
+    process_button_signal(g_button_output_switch_index, switch_output_pin);
+    process_button_signal(g_button_voltage_increase_index, increase_output_voltage);
+    process_button_signal(g_button_voltage_decrease_index, decrease_output_voltage);
+
+    delay(50);
 }
