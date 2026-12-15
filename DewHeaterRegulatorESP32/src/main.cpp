@@ -278,6 +278,7 @@ void setup()
     server.addHandler(&events);
 
     server.serveStatic("/www/", LittleFS, "/www/");
+    server.serveStatic("/network_config.txt", LittleFS, "/network_config.txt");
 
     server.on("/", HTTP_GET,
         [](AsyncWebServerRequest *request) {
@@ -394,6 +395,37 @@ void setup()
         request->send(200, "text/plain", "Network added");
     });
 
+    server.on("/change_password_post", HTTP_POST, [](AsyncWebServerRequest *request) {
+        if (request->hasParam("ssid", true) && request->hasParam("password", true)) {
+            String ssid = request->getParam("ssid", true)->value();
+            String password = request->getParam("password", true)->value();
+            if (g_network_manager) {
+                g_network_manager->change_password(ssid.c_str(), password.c_str());
+                g_network_manager->update_storage();
+            }
+        }
+        request->send(200, "text/plain", "Password changed");
+    });
+
+    server.on("/reorder_networks", HTTP_POST, [](AsyncWebServerRequest *request) {
+        if (g_network_manager) {
+            std::vector<std::string> ssids;
+            std::vector<bool> should_connect;
+            if (request->hasParam("ssids", true)) {
+                ssids = split_string(request->getParam("ssids", true)->value().c_str(), ",");
+            }
+            if (request->hasParam("should_connect", true)) {
+                std::vector<std::string> should_connect_strs = split_string(request->getParam("should_connect", true)->value().c_str(), ",");
+                for (const auto &str : should_connect_strs) {
+                    should_connect.push_back(str == "true");
+                }
+            }
+            g_network_manager->reorder_networks(ssids, should_connect);
+            g_network_manager->update_storage();
+        }
+        request->send(200, "text/plain", "Networks reordered");
+    });
+
     auto add_simple_page = [](const std::string &path) {
         server.on(path.c_str(), HTTP_GET, [path](AsyncWebServerRequest *request) {
             request->send(LittleFS, ("/www/html" + path + ".html").c_str(), "text/html", false, [](const String &key) -> String {
@@ -408,8 +440,43 @@ void setup()
         });
     };
 
+
+    server.on("/saved_networks", HTTP_GET, [](AsyncWebServerRequest *request) {
+        const std::vector<SavedNetwork> saved_networks = g_network_manager ? g_network_manager->get_saved_networks() : std::vector<SavedNetwork>();
+        request->send(LittleFS, "/www/html/saved_networks.html", "text/html", false, [saved_networks](const String &key) -> String {
+            if (key == "HEADER") {
+                return get_header();
+            }
+            if (key == "FOOTER") {
+                return get_footer();
+            }
+            if (key == "NETWORKS_NAMES") {
+                String networks_names_str;
+                for (const auto &network : saved_networks) {
+                    if (!networks_names_str.isEmpty()) {
+                        networks_names_str += ",";
+                    }
+                    networks_names_str += "\"" + String(network.ssid.c_str()) + "\"";
+                }
+                return networks_names_str;
+            }
+            if (key == "NETWORKS_SHOULD_CONNECT") {
+                String networks_should_connect_str;
+                for (const auto &network : saved_networks) {
+                    if (!networks_should_connect_str.isEmpty()) {
+                        networks_should_connect_str += ",";
+                    }
+                    networks_should_connect_str += network.should_connect ? "true" : "false";
+                }
+                return networks_should_connect_str;
+            }
+            return String();
+        });
+    });
+
+
+
     add_simple_page("/add_network");
-    add_simple_page("/saved_networks");
 
     server.on("/output_control", HTTP_GET, output_control_lambda);
 

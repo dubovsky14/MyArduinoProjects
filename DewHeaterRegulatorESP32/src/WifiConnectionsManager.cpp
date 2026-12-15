@@ -148,4 +148,29 @@ void WifiConnectionsManager::get_connection_info(std::string* ssid, std::string*
     }
 }
 
+void WifiConnectionsManager::change_password(const std::string& ssid, const std::string& new_password) {
+    for (SavedNetwork& network : m_networks) {
+        if (network.ssid == ssid) {
+            network.password = new_password;
+            break;
+        }
+    }
+}
+
+void WifiConnectionsManager::reorder_networks(const std::vector<std::string>& ssids, const std::vector<bool>& should_connect)   {
+    std::vector<SavedNetwork> reordered;
+    for (size_t i_new = 0; i_new < ssids.size(); ++i_new) {
+        const std::string& ssid = ssids[i_new];
+        for (SavedNetwork& network : m_networks) {
+            if (network.ssid == ssid) {
+                if (i_new < should_connect.size()) {
+                    network.should_connect = should_connect[i_new];
+                }
+                reordered.push_back(network);
+                break;
+            }
+        }
+    }
+    m_networks = std::move(reordered);
+};
 

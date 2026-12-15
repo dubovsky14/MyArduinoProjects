@@ -22,9 +22,8 @@
         <h2 style="text-align: center;">Saved WiFi Networks</h2>
 
         <script>
-            //const networks_names = [%NETWORKS_NAMES%];
-            networks_names = ["my_network_0", "my_network_1", "my_network_2", "ZWO_2600MC_Air", "ZWO_ASIAir_Pro"];
-            networks_should_connect = [true, false, true, true, true];
+            networks_names = [%NETWORKS_NAMES%];
+            networks_should_connect = [%NETWORKS_SHOULD_CONNECT%];
         </script>
 
 
@@ -40,6 +39,10 @@
                 <tbody id="saved_networks_div">
                 </tbody>
             </table>
+        </div>
+
+        <div class="text-center mt-3">
+            <button class="btn btn-primary" onclick="save_changes()">Save Changes</button>
         </div>
 
         <script>
@@ -91,6 +94,14 @@
                 const newPassword = prompt("Enter new password for " + networks_names[index]);
                 if (newPassword !== null) {
                     alert("Password changed for " + networks_names[index]);
+
+                    fetch("/change_password_post", {
+                        method: "POST",
+                        body: new URLSearchParams({
+                            ssid: networks_names[index],
+                            password: newPassword
+                        })
+                    });
                 }
             }
 
@@ -100,6 +111,16 @@
                     networks_should_connect.splice(index, 1);
                     create_network_table();
                 }
+            }
+
+            function save_changes() {
+                fetch("/reorder_networks", {
+                    method: "POST",
+                    body: new URLSearchParams({
+                        ssids: networks_names.join(","),
+                        should_connect: networks_should_connect.join(",")
+                    })
+                });
             }
         </script>
 

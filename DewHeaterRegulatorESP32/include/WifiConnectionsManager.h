@@ -59,6 +59,10 @@ class WifiConnectionsManager {
 
         const std::vector<SavedNetwork>& get_saved_networks() const { return m_networks; };
 
+        void change_password(const std::string& ssid, const std::string& new_password);
+
+        void reorder_networks(const std::vector<std::string>& ssids, const std::vector<bool>& should_connect);
+
 
     private:
         std::vector<SavedNetwork> m_networks;
