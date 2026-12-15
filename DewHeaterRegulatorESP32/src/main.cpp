@@ -134,7 +134,6 @@ void update_leds() {
     }
     else if (g_current_output_pin == g_output_voltage_pins_size + 1) {
         std::string current_ssid, current_ip_address;
-        const size_t max_message_length = 10;
         g_network_manager->get_connection_info(&current_ssid, &current_ip_address);
         std::vector<std::string> messages   =   {
                 current_ssid,
@@ -254,7 +253,7 @@ void setup()
 
     server.addHandler(&events);
 
-    server.serveStatic("/", LittleFS, "/");
+    server.serveStatic("/www/", LittleFS, "/www/");
 
     server.on("/", HTTP_GET,
         [](AsyncWebServerRequest *request) {
@@ -271,7 +270,7 @@ void setup()
 
             request->send(
                 LittleFS,
-                "/index.html",
+                "/www/html/index.html",
                 "text/html",
                 false,
                 [frozen_buffer](const String &key) -> String {
@@ -324,7 +323,7 @@ void setup()
         }
         request->send(
                 LittleFS,
-                "/output_control.html",
+                "/www/html/output_control.html",
                 "text/html",
                 false,
                 [output_states](const String &key) -> String {
@@ -369,7 +368,7 @@ void setup()
     });
 
     server.on("/add_network", HTTP_GET, [](AsyncWebServerRequest *request) {
-        request->send(LittleFS, "/add_network.html", "text/html");
+        request->send(LittleFS, "/www/html/add_network.html", "text/html");
     });
 
     server.on("/output_control", HTTP_GET, output_control_lambda);
