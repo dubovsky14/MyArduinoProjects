@@ -1,0 +1,105 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport"
+          content="width=device-width, initial-scale=1">
+
+    <title>Battery Monitor</title>
+
+    <script src="uPlot.iife.min.js"></script>
+    <link href="./css/bootstrap_5_3_8.css" rel="stylesheet">
+</head>
+
+<body>
+    <div style="padding: 20px;align-items: center;">
+
+        <h1 style="text-align: center;">Battery Monitor</h1>
+
+        <h2 style="text-align: center;">Saved WiFi Networks</h2>
+
+        <script>
+            //const networks_names = [%NETWORKS_NAMES%];
+            networks_names = ["my_network_0", "my_network_1", "my_network_2", "ZWO_2600MC_Air", "ZWO_ASIAir_Pro"];
+            networks_should_connect = [true, false, true, true, true];
+        </script>
+
+
+        <div class="list-group">
+            <table class="table">
+                <thead>
+                    <tr>
+                        <th>Network Name</th>
+                        <th>Change priority</th>
+                        <th>Actions</th>
+                    </tr>
+                </thead>
+                <tbody id="saved_networks_div">
+                </tbody>
+            </table>
+        </div>
+
+        <script>
+            const savedNetworksDiv = document.getElementById("saved_networks_div");
+
+            function create_network_table() {
+                savedNetworksDiv.innerHTML = "";
+                networks_names.forEach((name, index) => {
+                    const networkItem = document.createElement("tr");
+                    networkItem.innerHTML = `<td>${name}</td> <td><button class="btn btn-secondary btn-sm" onclick="move_down(${index})">Move Down</button> <button class="btn btn-primary btn-sm" onclick="move_up(${index})">Move Up</button>  <button class="btn btn-${networks_should_connect[index] ? "success" : "warning"} btn-sm" onclick="toggle_connect(${index})">${networks_should_connect[index] ? "Connect automatically" : "Do not connect"}</button> </td> <td><button class="btn btn-success btn-sm" onclick="change_password(${index})">Change Password</button> <button class="btn btn-danger btn-sm" onclick="delete_network(${index})">Delete</button></td>`;
+                    savedNetworksDiv.appendChild(networkItem);
+                });
+            }
+
+            create_network_table();
+
+            function swap_networks(index1, index2) {
+                const temp = networks_names[index1];
+                networks_names[index1] = networks_names[index2];
+                networks_names[index2] = temp;
+                const tempShouldConnect = networks_should_connect[index1];
+                networks_should_connect[index1] = networks_should_connect[index2];
+                networks_should_connect[index2] = tempShouldConnect;
+
+                // now redraw the network list
+                create_network_table();
+
+                // #TODO: request to the server to update the network order
+            }
+
+            function move_up(index) {
+                if (index > 0) {
+                    swap_networks(index, index - 1);
+                }
+            }
+
+            function move_down(index) {
+                if (index < networks_names.length - 1) {
+                    swap_networks(index, index + 1);
+                }
+            }
+
+            function toggle_connect(index) {
+                networks_should_connect[index] = !networks_should_connect[index];
+                create_network_table();
+            }
+
+            function change_password(index) {
+                const newPassword = prompt("Enter new password for " + networks_names[index]);
+                if (newPassword !== null) {
+                    alert("Password changed for " + networks_names[index]);
+                }
+            }
+
+            function delete_network(index) {
+                if (confirm("Are you sure you want to delete " + networks_names[index] + "?")) {
+                    networks_names.splice(index, 1);
+                    networks_should_connect.splice(index, 1);
+                    create_network_table();
+                }
+            }
+        </script>
+
+    </div>
+</body>
+</html>

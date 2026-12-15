@@ -9,6 +9,8 @@
 
 #include "TimeSeriesBuffer.h"
 #include "Measurement.h"
+#include "WifiConnectionsManager.h"
+
 #include "utils.h"
 
 #include <cmath>
@@ -39,8 +41,8 @@ IPAddress gateway(192, 168, 10, 1);
 IPAddress subnet(255, 255, 255, 0);
 
 // Replace with your network credentials
-const char* ssid     = "ESP32-Access-Point";
-const char* password = "123456789";
+const std::string ssid     = "ESP32-Access-Point";
+const std::string password = "123456789";
 
 const int g_measurement_interval_ms = 100;
 
@@ -58,11 +60,13 @@ int32_t g_current_output_pin = 0;   // 3 = show current, voltage and total charg
 int32_t g_last_change_time = 0;
 const int32_t g_max_output = 100;
 
+bool little_fs_initialized = false;
 
 Adafruit_SSD1306 g_display(OLED_WIDTH, OLED_HEIGHT);
+std::unique_ptr<WifiConnectionsManager> g_network_manager = nullptr;
 
 void switch_output_pin() {
-    g_current_output_pin = (g_current_output_pin + 1) % (g_output_voltage_pins_size+1);
+    g_current_output_pin = (g_current_output_pin + 1) % (g_output_voltage_pins_size+2);
 
     Serial.print("New output pin: ");
     Serial.println(g_current_output_pin);
@@ -109,20 +113,32 @@ void update_leds() {
         }
     }
     if (g_current_output_pin < g_output_voltage_pins_size) {
-        const std::string message = std::to_string(g_output_pin_states[g_current_output_pin]) + " %";
-        print_messages_to_display(&g_display, {message}, 3);
+        const std::string output_value = std::to_string(g_output_pin_states[g_current_output_pin]) + " %";
+        const std::string output_label = "Out. #" + std::to_string(g_current_output_pin + 1);
+        print_messages_to_display(&g_display, {output_label, output_value}, 3);
     }
-    else {
+    else if (g_current_output_pin == g_output_voltage_pins_size) {
         std::array<float, MEASUREMENT_CHANNELS> measurement;
         uint32_t time;
 
         if (!measurement_buffer.latest(&measurement, &time)) {
             return;
         }
+
         std::vector<std::string> messages   =   {
                 std::to_string(measurement[0]).substr(0,5) + " C",
                 std::to_string(measurement[1]).substr(0,5) + " %",
-                get_time_string(millis())
+                get_time_string(millis()),
+        };
+        print_messages_to_display(&g_display, messages, 2);
+    }
+    else if (g_current_output_pin == g_output_voltage_pins_size + 1) {
+        std::string current_ssid, current_ip_address;
+        const size_t max_message_length = 10;
+        g_network_manager->get_connection_info(&current_ssid, &current_ip_address);
+        std::vector<std::string> messages   =   {
+                current_ssid,
+                std::string("IP: ") + current_ip_address
         };
         print_messages_to_display(&g_display, messages, 2);
     }
@@ -174,21 +190,29 @@ void setup()
         update_output_pins();
     }
 
-    WiFi.mode(WIFI_AP);
-    WiFi.softAPConfig(local_IP, gateway, subnet);
-    WiFi.softAP(ssid, password);
-
-    IPAddress IP = WiFi.softAPIP();
-    Serial.print("AP IP address: ");
-    Serial.println(IP);
-
-    if (!LittleFS.begin()) {
+    little_fs_initialized = LittleFS.begin();
+    if (!little_fs_initialized) {
         Serial.println("LittleFS initialization failed");
-        //return;
     }
     else {
         Serial.println("LittleFS initialized successfully");
     }
+
+    g_network_manager = std::make_unique<WifiConnectionsManager>(
+        "/network_config.txt",
+        ssid,
+        password
+    );
+
+    g_network_manager->initialize_connection();
+
+    std::string current_ssid, current_ip_address;
+    g_network_manager->get_connection_info(&current_ssid, &current_ip_address);
+    Serial.print("Current SSID: ");
+    Serial.println(current_ssid.c_str());
+    Serial.print("Current IP address: ");
+    Serial.println(current_ip_address.c_str());
+
 
     server.on(
         "/api/measurement",
@@ -242,6 +266,8 @@ void setup()
             Serial.println(ESP.getMinFreeHeap());
             Serial.print("Maximum heap memory allocated: ");
             Serial.println(ESP.getMaxAllocHeap());
+            Serial.print("LittleFS initialized: ");
+            Serial.println(little_fs_initialized);
 
             request->send(
                 LittleFS,
@@ -330,6 +356,22 @@ void setup()
         //request->send(400, "text/plain", "Invalid parameters");
     });
 
+    server.on("/add_network_info_post", HTTP_POST, [](AsyncWebServerRequest *request) {
+        if (request->hasParam("ssid", true) && request->hasParam("password", true)) {
+            String ssid = request->getParam("ssid", true)->value();
+            String password = request->getParam("password", true)->value();
+            if (g_network_manager) {
+                g_network_manager->add_network(ssid.c_str(), password.c_str(), true);
+                g_network_manager->update_storage();
+            }
+        }
+        request->send(200, "text/plain", "Network added");
+    });
+
+    server.on("/add_network", HTTP_GET, [](AsyncWebServerRequest *request) {
+        request->send(LittleFS, "/add_network.html", "text/html");
+    });
+
     server.on("/output_control", HTTP_GET, output_control_lambda);
 
     server.onNotFound(
@@ -403,5 +445,5 @@ void loop()     {
     process_button_signal(g_button_voltage_increase_index, increase_output_voltage);
     process_button_signal(g_button_voltage_decrease_index, decrease_output_voltage);
 
-    delay(50);
+    delay(200);
 }
