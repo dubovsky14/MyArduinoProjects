@@ -180,6 +180,30 @@ void measurement_task(void *parameters)  {
     }
 }
 
+String get_header() {
+    String header;
+    File file = LittleFS.open("/www/html/header.html", "r");
+    if (file) {
+        while (file.available()) {
+            header += char(file.read());
+        }
+        file.close();
+    }
+    return header;
+}
+
+String get_footer() {
+    String footer;
+    File file = LittleFS.open("/www/html/footer.html", "r");
+    if (file) {
+        while (file.available()) {
+            footer += char(file.read());
+        }
+        file.close();
+    }
+    return footer;
+}
+
 void setup()
 {
     Serial.begin(115200);
@@ -259,21 +283,18 @@ void setup()
         [](AsyncWebServerRequest *request) {
             std::shared_ptr<TimeSeriesFrozenBuffer<float, MEASUREMENT_CHANNELS>> frozen_buffer = std::make_shared<TimeSeriesFrozenBuffer<float, MEASUREMENT_CHANNELS>>(measurement_buffer.get_frozen());
 
-            Serial.print("Current memory available: ");
-            Serial.println(ESP.getFreeHeap());
-            Serial.print("Minimum memory available: ");
-            Serial.println(ESP.getMinFreeHeap());
-            Serial.print("Maximum heap memory allocated: ");
-            Serial.println(ESP.getMaxAllocHeap());
-            Serial.print("LittleFS initialized: ");
-            Serial.println(little_fs_initialized);
-
             request->send(
                 LittleFS,
                 "/www/html/index.html",
                 "text/html",
                 false,
                 [frozen_buffer](const String &key) -> String {
+                    if (key == "HEADER") {
+                        return get_header();
+                    }
+                    if (key == "FOOTER") {
+                        return get_footer();
+                    }
 
                     const TimeSeriesBuffer<float, MEASUREMENT_CHANNELS>& buffer = frozen_buffer->get_buffer();
                     const int current_size = buffer.size();
@@ -327,6 +348,12 @@ void setup()
                 "text/html",
                 false,
                 [output_states](const String &key) -> String {
+                    if (key == "HEADER") {
+                        return get_header();
+                    }
+                    if (key == "FOOTER") {
+                        return get_footer();
+                    }
                     if (key == "OUTPUT_0") {
                         return String(g_output_pin_states[0]);
                     }
@@ -367,9 +394,22 @@ void setup()
         request->send(200, "text/plain", "Network added");
     });
 
-    server.on("/add_network", HTTP_GET, [](AsyncWebServerRequest *request) {
-        request->send(LittleFS, "/www/html/add_network.html", "text/html");
-    });
+    auto add_simple_page = [](const std::string &path) {
+        server.on(path.c_str(), HTTP_GET, [path](AsyncWebServerRequest *request) {
+            request->send(LittleFS, ("/www/html" + path + ".html").c_str(), "text/html", false, [](const String &key) -> String {
+                if (key == "HEADER") {
+                    return get_header();
+                }
+                if (key == "FOOTER") {
+                    return get_footer();
+                }
+                return String();
+            });
+        });
+    };
+
+    add_simple_page("/add_network");
+    add_simple_page("/saved_networks");
 
     server.on("/output_control", HTTP_GET, output_control_lambda);
 

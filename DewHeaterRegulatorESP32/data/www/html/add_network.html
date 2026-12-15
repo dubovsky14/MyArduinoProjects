@@ -6,26 +6,36 @@
           content="width=device-width, initial-scale=1">
 
     <title>Battery Monitor</title>
+    <link href="www/css/bootstrap_5_3_8.css" rel="stylesheet">
+    <link href="www/css/style.css" rel="stylesheet">
 
 </head>
 
 <body>
 
+%HEADER%
     <center>
-    <h1>Battery Monitor</h1>
-
-    <h2>Add New Network</h2>
-    <form action="/add_network_info_post" method="post">
-        SSID: <input type="text" name="ssid"><br>
-        Password: <input type="password" name="password"><br>
-        Should Connect: <input type="checkbox" name="should_connect"><br>
-        <input type="submit" value="Add Networkd">
-    </form>
-
-    <a href="/">Back to main page</a>
-
-
+        <h2 class="mb-4">Add New Network</h2>
+        <form action="/add_network_info_post" method="post">
+            <table>
+                <tr>
+                    <td>SSID:</td>
+                    <td><input type="text" name="ssid"></td>
+                </tr>
+                <tr>
+                    <td>Password:</td>
+                    <td><input type="password" name="password"></td>
+                </tr>
+                <tr>
+                    <td>Should Connect:</td>
+                    <td align="right"><input type="checkbox" name="should_connect" class="form-check-input"></td>
+                </tr>
+            </table>
+            <input class="mt-4 btn btn-primary" type="submit" value="Add Network">
+        </form>
 
     </center>
 </body>
+
+%FOOTER%
 </html>
