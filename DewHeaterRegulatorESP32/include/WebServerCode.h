@@ -8,6 +8,8 @@
 #include <ESPAsyncWebServer.h>
 
 #include <string>
+#include <array>
+#include <functional>
 
 class WebServer {
     public:
@@ -26,6 +28,11 @@ class WebServer {
             m_measurements_buffer = measurements_buffer;
         }
 
+        void set_output_pin_states_and_update_function(std::array<unsigned char, N_OUTPUTS> *output_pin_states, std::function<void()> update_function) {
+            m_output_pin_states = output_pin_states;
+            m_update_output_pins_function = update_function;
+        }
+
         void initialize();
 
         static String get_header();
@@ -36,14 +43,20 @@ class WebServer {
         AsyncWebServer *m_server = nullptr;
         WifiConnectionsManager *m_network_manager = nullptr;
         TimeSeriesBuffer<float, MEASUREMENT_CHANNELS> *m_measurements_buffer = nullptr;
+        std::array<unsigned char, N_OUTPUTS> *m_output_pin_states = nullptr;
+        std::function<void()> m_update_output_pins_function = nullptr;
 
         void add_index_page();
+
+        void add_measurements_api();
 
         void add_output_control_page();
 
         void add_saved_networks_page();
 
         void add_networks_managements();
+
+        void add_not_found_page();
 
         void add_simple_page(const std::string &path);
 

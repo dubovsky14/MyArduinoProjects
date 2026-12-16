@@ -4,7 +4,7 @@
 #include <vector>
 #include <Adafruit_SSD1306.h>
 
-
+#define N_OUTPUTS 3
 #define BUFFER_SIZE 1000
 #define MEASUREMENT_CHANNELS 2
 

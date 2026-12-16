@@ -38,8 +38,8 @@ const std::string password = "123456789";
 
 const int g_measurement_interval_ms = 100;
 
-std::array<unsigned char, 3> g_output_pin_numbers = {25, 26, 27};
-std::array<unsigned char, 3> g_output_pin_states = {0, 0, 0};
+std::array<unsigned char, N_OUTPUTS> g_output_pin_numbers = {25, 26, 27};
+std::array<unsigned char, N_OUTPUTS> g_output_pin_states = {0, 0, 0};
 const int32_t g_output_voltage_pins_size = g_output_pin_numbers.size();
 
 
@@ -47,7 +47,7 @@ const int32_t g_button_output_switch_index     = 4;
 const int32_t g_button_voltage_increase_index  = 2;
 const int32_t g_button_voltage_decrease_index  = 15;
 
-std::array<unsigned char, 3> g_output_leds_indices = {14, 12, 13};
+std::array<unsigned char, N_OUTPUTS> g_output_leds_indices = {14, 12, 13};
 int32_t g_current_output_pin = 0;   // 3 = show current, voltage and total charge
 int32_t g_last_change_time = 0;
 const int32_t g_max_output = 100;
@@ -198,6 +198,7 @@ void setup()
     g_network_manager->initialize_connection();
     web_server.set_network_manager(g_network_manager.get());
     web_server.set_measurements_buffer(&measurement_buffer);
+    web_server.set_output_pin_states_and_update_function(&g_output_pin_states, update_output_pins);
 
     std::string current_ssid, current_ip_address;
     g_network_manager->get_connection_info(&current_ssid, &current_ip_address);
@@ -207,102 +208,9 @@ void setup()
     Serial.println(current_ip_address.c_str());
 
 
-    server.on(
-        "/api/measurement",
-        HTTP_GET,
-        [](AsyncWebServerRequest *request) {
-
-            std::array<float, MEASUREMENT_CHANNELS> measurement;
-            uint32_t time;
-
-            if (!measurement_buffer.latest(&measurement, &time)) {
-
-                request->send(
-                    503,
-                    "text/plain",
-                    "No measurements available"
-                );
-
-                return;
-            }
-
-            char json[128];
-
-            snprintf(
-                json,
-                sizeof(json),
-                "{\"time\":%.3f,\"temperature\":%.3f,\"humidity\":%.3f}",
-                time / 1000.0,
-                measurement[0],
-                measurement[1]
-            );
-
-            request->send(
-                200,
-                "application/json",
-                json
-            );
-        }
-    );
-
-    server.addHandler(&events);
-
-
-    auto output_control_lambda = [](AsyncWebServerRequest *request) {
-        String output_states = "";
-        for (size_t i = 0; i < g_output_pin_states.size(); ++i) {
-            output_states += "Output " + String(i) + ": " + String(g_output_pin_states[i]) + "<br>";
-        }
-        request->send(
-                LittleFS,
-                "/www/html/output_control.html",
-                "text/html",
-                false,
-                [output_states](const String &key) -> String {
-                    if (key == "HEADER") {
-                        return WebServer::get_header();
-                    }
-                    if (key == "FOOTER") {
-                        return WebServer::get_footer();
-                    }
-                    if (key == "OUTPUT_0") {
-                        return String(g_output_pin_states[0]);
-                    }
-                    if (key == "OUTPUT_1") {
-                        return String(g_output_pin_states[1]);
-                    }
-                    if (key == "OUTPUT_2") {
-                        return String(g_output_pin_states[2]);
-                    }
-                    return String();
-                }
-        );
-    };
-
-    server.on("/set_output_voltage_post", HTTP_POST, [output_control_lambda](AsyncWebServerRequest *request) {
-        for (unsigned int i_output = 0; i_output < g_output_pin_states.size(); i_output++)  {
-            if (request->hasParam("output_" + String(i_output), true)) {
-                int output_value = request->getParam("output_" + String(i_output), true)->value().toInt();
-                if (output_value < 0)   output_value = 0;
-                if (output_value > 100) output_value = 100;
-                g_output_pin_states[i_output] = output_value;
-            }
-        }
-        update_output_pins();
-        output_control_lambda(request);
-        //request->send(400, "text/plain", "Invalid parameters");
-    });
-
-    server.on("/output_control", HTTP_GET, output_control_lambda);
-
-    server.onNotFound(
-        [](AsyncWebServerRequest *request) {
-            request->send(404, "text/plain", "Not found");
-        }
-    );
-
     web_server.initialize();
 
+    server.addHandler(&events);
     server.begin();
 
     if (!aht.begin()) {

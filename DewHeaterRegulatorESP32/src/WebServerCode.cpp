@@ -12,7 +12,14 @@ void WebServer::initialize() {
         Serial.println("Network manager is not initialized");
         return;
     }
-
+    if (m_output_pin_states == nullptr) {
+        Serial.println("Output pin states are not initialized");
+        return;
+    }
+    if (m_update_output_pins_function == nullptr) {
+        Serial.println("Update output pins function is not initialized");
+        return;
+    }
 
     m_server->serveStatic("/www/", LittleFS, "/www/");
     m_server->serveStatic("/network_config.txt", LittleFS, "/network_config.txt");
@@ -22,8 +29,11 @@ void WebServer::initialize() {
     add_output_control_page();
     add_saved_networks_page();
     add_networks_managements();
+    add_measurements_api();
 
     add_simple_page("/add_network");
+
+    add_not_found_page();
 }
 
 
@@ -113,7 +123,96 @@ void WebServer::add_index_page() {
     );
 }
 
-void WebServer::add_output_control_page() {};
+void WebServer::add_measurements_api() {
+    TimeSeriesBuffer<float, MEASUREMENT_CHANNELS> *measurement_buffer = m_measurements_buffer;
+    m_server->on(
+        "/api/measurement",
+        HTTP_GET,
+        [measurement_buffer](AsyncWebServerRequest *request) {
+
+            std::array<float, MEASUREMENT_CHANNELS> measurement;
+            uint32_t time;
+
+            if (!measurement_buffer->latest(&measurement, &time)) {
+
+                request->send(
+                    503,
+                    "text/plain",
+                    "No measurements available"
+                );
+
+                return;
+            }
+
+            char json[128];
+
+            snprintf(
+                json,
+                sizeof(json),
+                "{\"time\":%.3f,\"temperature\":%.3f,\"humidity\":%.3f}",
+                time / 1000.0,
+                measurement[0],
+                measurement[1]
+            );
+
+            request->send(
+                200,
+                "application/json",
+                json
+            );
+        }
+    );
+}
+
+void WebServer::add_output_control_page() {
+    std::array<unsigned char, N_OUTPUTS> *output_pin_states = m_output_pin_states;
+
+    auto output_control_lambda = [output_pin_states](AsyncWebServerRequest *request) {
+        String output_states = "";
+        for (size_t i = 0; i < output_pin_states->size(); ++i) {
+            output_states += "Output " + String(i) + ": " + String(output_pin_states->at(i)) + "<br>";
+        }
+        request->send(
+                LittleFS,
+                "/www/html/output_control.html",
+                "text/html",
+                false,
+                [output_states, output_pin_states](const String &key) -> String {
+                    if (key == "HEADER") {
+                        return WebServer::get_header();
+                    }
+                    if (key == "FOOTER") {
+                        return WebServer::get_footer();
+                    }
+                    for (size_t i = 0; i < output_pin_states->size(); ++i) {
+                        if (key == "OUTPUT_" + String(i)) {
+                            return String(output_pin_states->at(i));
+                        }
+                    }
+                    return String();
+                }
+        );
+    };
+
+    std::function<void()> update_output_pins_function = m_update_output_pins_function;
+    m_server->on("/set_output_voltage_post", HTTP_POST, [output_control_lambda, output_pin_states, update_output_pins_function](AsyncWebServerRequest *request) {
+        for (unsigned int i_output = 0; i_output < output_pin_states->size(); i_output++)  {
+            if (request->hasParam("output_" + String(i_output), true)) {
+                int output_value = request->getParam("output_" + String(i_output), true)->value().toInt();
+                if (output_value < 0)   output_value = 0;
+                if (output_value > 100) output_value = 100;
+                output_pin_states->at(i_output) = output_value;
+            }
+        }
+        update_output_pins_function();
+        output_control_lambda(request);
+        //request->send(400, "text/plain", "Invalid parameters");
+    });
+
+    m_server->on("/output_control", HTTP_GET, output_control_lambda);
+
+
+};
 
 void WebServer::add_saved_networks_page() {
     WifiConnectionsManager *network_manager = m_network_manager;
@@ -191,6 +290,15 @@ void WebServer::add_networks_managements()  {
         request->send(200, "text/plain", "Networks reordered");
     });
 
+};
+
+
+void WebServer::add_not_found_page() {
+    m_server->onNotFound(
+        [](AsyncWebServerRequest *request) {
+            request->send(404, "text/plain", "Not found");
+        }
+    );
 };
 
 void WebServer::add_simple_page(const std::string &path) {
