@@ -10,6 +10,8 @@
 #include "TimeSeriesBuffer.h"
 #include "Measurement.h"
 #include "WifiConnectionsManager.h"
+#include "WebServerCode.h"
+
 
 #include "utils.h"
 
@@ -21,24 +23,14 @@
 #include <limits>
 #include <mutex>
 
-#define BUFFER_SIZE 1000
-#define MEASUREMENT_CHANNELS 2
-
-#define OLED_WIDTH 128
-#define OLED_HEIGHT 64
-
-#define OLED_ADDR   0x3C
 
 TimeSeriesBuffer<float, MEASUREMENT_CHANNELS> measurement_buffer(BUFFER_SIZE); // 2 channels: temperature and humidity
 
 AsyncWebServer server(80);
 AsyncEventSource events("/events");
+WebServer web_server(&server);
 
 Adafruit_AHTX0 aht;
-
-IPAddress local_IP(192, 168, 10, 1);
-IPAddress gateway(192, 168, 10, 1);
-IPAddress subnet(255, 255, 255, 0);
 
 // Replace with your network credentials
 const std::string ssid     = "ESP32-Access-Point";
@@ -180,30 +172,6 @@ void measurement_task(void *parameters)  {
     }
 }
 
-String get_header() {
-    String header;
-    File file = LittleFS.open("/www/html/header.html", "r");
-    if (file) {
-        while (file.available()) {
-            header += char(file.read());
-        }
-        file.close();
-    }
-    return header;
-}
-
-String get_footer() {
-    String footer;
-    File file = LittleFS.open("/www/html/footer.html", "r");
-    if (file) {
-        while (file.available()) {
-            footer += char(file.read());
-        }
-        file.close();
-    }
-    return footer;
-}
-
 void setup()
 {
     Serial.begin(115200);
@@ -228,6 +196,8 @@ void setup()
     );
 
     g_network_manager->initialize_connection();
+    web_server.set_network_manager(g_network_manager.get());
+    web_server.set_measurements_buffer(&measurement_buffer);
 
     std::string current_ssid, current_ip_address;
     g_network_manager->get_connection_info(&current_ssid, &current_ip_address);
@@ -277,66 +247,6 @@ void setup()
 
     server.addHandler(&events);
 
-    server.serveStatic("/www/", LittleFS, "/www/");
-    server.serveStatic("/network_config.txt", LittleFS, "/network_config.txt");
-
-    server.on("/", HTTP_GET,
-        [](AsyncWebServerRequest *request) {
-            std::shared_ptr<TimeSeriesFrozenBuffer<float, MEASUREMENT_CHANNELS>> frozen_buffer = std::make_shared<TimeSeriesFrozenBuffer<float, MEASUREMENT_CHANNELS>>(measurement_buffer.get_frozen());
-
-            request->send(
-                LittleFS,
-                "/www/html/index.html",
-                "text/html",
-                false,
-                [frozen_buffer](const String &key) -> String {
-                    if (key == "HEADER") {
-                        return get_header();
-                    }
-                    if (key == "FOOTER") {
-                        return get_footer();
-                    }
-
-                    const TimeSeriesBuffer<float, MEASUREMENT_CHANNELS>& buffer = frozen_buffer->get_buffer();
-                    const int current_size = buffer.size();
-                    if (key == "TIME") {
-                        String time_string = "[";
-                        for (size_t i = 0; i < current_size; ++i) {
-                            if (i > 0) {
-                                time_string += ",";
-                            }
-                            time_string += String(buffer.get_time_at_index(i) / 1000.0);
-                        }
-                        time_string += "]";
-                        return time_string;
-                    }
-                    if (key == "TEMPERATURE") {
-                        String temperature_string = "[";
-                        for (size_t i = 0; i < current_size; ++i) {
-                            if (i > 0) {
-                                temperature_string += ",";
-                            }
-                            temperature_string += String(buffer.get_data_at_index(i)[0]);
-                        }
-                        temperature_string += "]";
-                        return temperature_string;
-                    }
-                    if (key == "HUMIDITY") {
-                        String humidity_string = "[";
-                        for (size_t i = 0; i < current_size; ++i) {
-                            if (i > 0) {
-                                humidity_string += ",";
-                            }
-                            humidity_string += String(buffer.get_data_at_index(i)[1]);
-                        }
-                        humidity_string += "]";
-                        return humidity_string;
-                    }
-                    return String();
-                }
-            );
-        }
-    );
 
     auto output_control_lambda = [](AsyncWebServerRequest *request) {
         String output_states = "";
@@ -350,10 +260,10 @@ void setup()
                 false,
                 [output_states](const String &key) -> String {
                     if (key == "HEADER") {
-                        return get_header();
+                        return WebServer::get_header();
                     }
                     if (key == "FOOTER") {
-                        return get_footer();
+                        return WebServer::get_footer();
                     }
                     if (key == "OUTPUT_0") {
                         return String(g_output_pin_states[0]);
@@ -383,101 +293,6 @@ void setup()
         //request->send(400, "text/plain", "Invalid parameters");
     });
 
-    server.on("/add_network_info_post", HTTP_POST, [](AsyncWebServerRequest *request) {
-        if (request->hasParam("ssid", true) && request->hasParam("password", true)) {
-            String ssid = request->getParam("ssid", true)->value();
-            String password = request->getParam("password", true)->value();
-            if (g_network_manager) {
-                g_network_manager->add_network(ssid.c_str(), password.c_str(), true);
-                g_network_manager->update_storage();
-            }
-        }
-        request->send(200, "text/plain", "Network added");
-    });
-
-    server.on("/change_password_post", HTTP_POST, [](AsyncWebServerRequest *request) {
-        if (request->hasParam("ssid", true) && request->hasParam("password", true)) {
-            String ssid = request->getParam("ssid", true)->value();
-            String password = request->getParam("password", true)->value();
-            if (g_network_manager) {
-                g_network_manager->change_password(ssid.c_str(), password.c_str());
-                g_network_manager->update_storage();
-            }
-        }
-        request->send(200, "text/plain", "Password changed");
-    });
-
-    server.on("/reorder_networks", HTTP_POST, [](AsyncWebServerRequest *request) {
-        if (g_network_manager) {
-            std::vector<std::string> ssids;
-            std::vector<bool> should_connect;
-            if (request->hasParam("ssids", true)) {
-                ssids = split_string(request->getParam("ssids", true)->value().c_str(), ",");
-            }
-            if (request->hasParam("should_connect", true)) {
-                std::vector<std::string> should_connect_strs = split_string(request->getParam("should_connect", true)->value().c_str(), ",");
-                for (const auto &str : should_connect_strs) {
-                    should_connect.push_back(str == "true");
-                }
-            }
-            g_network_manager->reorder_networks(ssids, should_connect);
-            g_network_manager->update_storage();
-        }
-        request->send(200, "text/plain", "Networks reordered");
-    });
-
-    auto add_simple_page = [](const std::string &path) {
-        server.on(path.c_str(), HTTP_GET, [path](AsyncWebServerRequest *request) {
-            request->send(LittleFS, ("/www/html" + path + ".html").c_str(), "text/html", false, [](const String &key) -> String {
-                if (key == "HEADER") {
-                    return get_header();
-                }
-                if (key == "FOOTER") {
-                    return get_footer();
-                }
-                return String();
-            });
-        });
-    };
-
-
-    server.on("/saved_networks", HTTP_GET, [](AsyncWebServerRequest *request) {
-        const std::vector<SavedNetwork> saved_networks = g_network_manager ? g_network_manager->get_saved_networks() : std::vector<SavedNetwork>();
-        request->send(LittleFS, "/www/html/saved_networks.html", "text/html", false, [saved_networks](const String &key) -> String {
-            if (key == "HEADER") {
-                return get_header();
-            }
-            if (key == "FOOTER") {
-                return get_footer();
-            }
-            if (key == "NETWORKS_NAMES") {
-                String networks_names_str;
-                for (const auto &network : saved_networks) {
-                    if (!networks_names_str.isEmpty()) {
-                        networks_names_str += ",";
-                    }
-                    networks_names_str += "\"" + String(network.ssid.c_str()) + "\"";
-                }
-                return networks_names_str;
-            }
-            if (key == "NETWORKS_SHOULD_CONNECT") {
-                String networks_should_connect_str;
-                for (const auto &network : saved_networks) {
-                    if (!networks_should_connect_str.isEmpty()) {
-                        networks_should_connect_str += ",";
-                    }
-                    networks_should_connect_str += network.should_connect ? "true" : "false";
-                }
-                return networks_should_connect_str;
-            }
-            return String();
-        });
-    });
-
-
-
-    add_simple_page("/add_network");
-
     server.on("/output_control", HTTP_GET, output_control_lambda);
 
     server.onNotFound(
@@ -485,6 +300,8 @@ void setup()
             request->send(404, "text/plain", "Not found");
         }
     );
+
+    web_server.initialize();
 
     server.begin();
 
