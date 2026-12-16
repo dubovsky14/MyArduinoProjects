@@ -1,0 +1,55 @@
+
+%HEADER%
+    <script>
+        document.getElementById("href_settings").classList.add("active");
+    </script>
+    <center>
+        <h2 class="mb-4">Set Current Time</h2>
+        <form action="/set_current_time" method="post">
+            <table>
+                <tr>
+                    <td>Year:</td>
+                    <td><input type="number" name="year" value="%TIME_YEAR%" min="1970" max="2100"></td>
+                </tr>
+                <tr>
+                    <td>Month:</td>
+                    <td><input type="number" name="month" value="%TIME_MONTH%" min="1" max="12"></td>
+                </tr>
+                <tr>
+                    <td>Day:</td>
+                    <td><input type="number" name="day" value="%TIME_DAY%" min="1" max="31"></td>
+                </tr>
+                <tr>
+                    <td>Hour:</td>
+                    <td><input type="number" name="hour" value="%TIME_HOUR%" min="0" max="23"></td>
+                </tr>
+                <tr>
+                    <td>Minute:</td>
+                    <td><input type="number" name="minute" value="%TIME_MINUTE%" min="0" max="59"></td>
+                </tr>
+                <tr>
+                    <td>Second:</td>
+                    <td><input type="number" name="second" value="%TIME_SECOND%" min="0" max="59"></td>
+                </tr>
+            </table>
+            <input class="mt-4 btn btn-primary" type="submit" value="Set Time">
+        </form>
+
+        <button class="mt-4 btn btn-secondary" onclick="loadCurrentTime()">Fill Current Time</button>
+
+    </center>
+    <script>
+        function loadCurrentTime() {
+            const now = new Date();
+            document.querySelector('input[name="year"]').value = now.getFullYear();
+            document.querySelector('input[name="month"]').value = now.getMonth() + 1;
+            document.querySelector('input[name="day"]').value = now.getDate();
+            document.querySelector('input[name="hour"]').value = now.getHours();
+            document.querySelector('input[name="minute"]').value = now.getMinutes();
+            document.querySelector('input[name="second"]').value = now.getSeconds();
+        }
+    </script>
+</body>
+
+%FOOTER%
+</html>

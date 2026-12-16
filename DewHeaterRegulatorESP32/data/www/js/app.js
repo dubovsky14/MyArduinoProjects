@@ -1,21 +1,24 @@
-//time = [];
-//temperature = [];
-//humidity = [];
-
 const maxPoints = 3600;
 
+function convertTimeFromBootToDateTime(timeFromBoot) {
+    const date = new Date(timeFromBoot + boot_time_unix);
+    return date;
+}
+
+let date_time_array = [];
 function createPlot(element, label, unit, color, values) {
+    date_time_array = time.map(t => convertTimeFromBootToDateTime(t));
 
     const options = {
         width: Math.min(900, window.innerWidth - 30),
         height: 300,
 
         scales: {
-            x: { time: false }
+            x: { date_time_array: false }
         },
 
         axes: [
-            { label: "Time [s]" },
+            { label: "Date Time" },
             { label: unit }
         ],
 
@@ -31,7 +34,7 @@ function createPlot(element, label, unit, color, values) {
 
     return new uPlot(
         options,
-        [time, values],
+        [date_time_array, values],
         document.getElementById(element)
     );
 }
@@ -51,22 +54,22 @@ events.addEventListener("measurement", event => {
     const data = JSON.parse(event.data);
 
     // Clear old measurements if the ESP32 has restarted.
-    if (time.length && data.time < time[time.length - 1]) {
-        time.length = 0;
+    if (date_time_array.length && data.time < time[time.length - 1]) {
+        date_time_array.length = 0;
         temperature.length = 0;
         humidity.length = 0;
     }
 
-    time.push(data.time);
+    date_time_array.push(convertTimeFromBootToDateTime(data.time));
     temperature.push(data.temperature);
     humidity.push(data.humidity);
 
-    if (time.length > maxPoints) {
-        time.shift();
+    if (date_time_array.length > maxPoints) {
+        date_time_array.shift();
         temperature.shift();
         humidity.shift();
     }
 
-    temperaturePlot.setData([time, temperature]);
-    humidityPlot.setData([time, humidity]);
+    temperaturePlot.setData([date_time_array, temperature]);
+    humidityPlot.setData([date_time_array, humidity]);
 });
