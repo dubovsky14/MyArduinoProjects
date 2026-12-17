@@ -6,6 +6,7 @@
 #include <ESPAsyncWebServer.h>
 #include <Adafruit_AHTX0.h>
 #include <Adafruit_SSD1306.h>
+#include <RTClib.h>
 
 #include "TimeSeriesBuffer.h"
 #include "Measurement.h"
@@ -37,8 +38,11 @@ const std::string ssid     = "ESP32-Access-Point";
 const std::string password = "123456789";
 
 const int g_measurement_interval_ms = 100;
+RTC_DS3231 rtc;
+DateTime boot_time;
 
-std::array<unsigned char, N_OUTPUTS> g_output_pin_numbers = {25, 26, 27};
+
+const std::array<unsigned char, N_OUTPUTS> g_output_pin_numbers = {25, 26, 27};
 std::array<unsigned char, N_OUTPUTS> g_output_pin_states = {0, 0, 0};
 const int32_t g_output_voltage_pins_size = g_output_pin_numbers.size();
 
@@ -47,7 +51,7 @@ const int32_t g_button_output_switch_index     = 4;
 const int32_t g_button_voltage_increase_index  = 2;
 const int32_t g_button_voltage_decrease_index  = 15;
 
-std::array<unsigned char, N_OUTPUTS> g_output_leds_indices = {14, 12, 13};
+const std::array<unsigned char, N_OUTPUTS> g_output_leds_indices = {14, 12, 13};
 int32_t g_current_output_pin = 0;   // 3 = show current, voltage and total charge
 int32_t g_last_change_time = 0;
 const int32_t g_max_output = 100;
@@ -189,6 +193,17 @@ void setup()
         Serial.println("LittleFS initialized successfully");
     }
 
+    if (! rtc.begin()) {
+        Serial.println("Couldn't find RTC");
+        Serial.flush();
+        while (1) delay(10);
+    }
+    if (rtc.lostPower()) {
+        Serial.println("RTC lost power, setting time to compile time");
+        rtc.adjust(DateTime(F(__DATE__), F(__TIME__)));
+    }
+    boot_time = get_boot_time(&rtc);
+
     g_network_manager = std::make_unique<WifiConnectionsManager>(
         "/network_config.txt",
         ssid,
@@ -199,6 +214,8 @@ void setup()
     web_server.set_network_manager(g_network_manager.get());
     web_server.set_measurements_buffer(&measurement_buffer);
     web_server.set_output_pin_states_and_update_function(&g_output_pin_states, update_output_pins);
+    web_server.set_rtc(&rtc);
+    web_server.set_boot_time_ptr(&boot_time);
 
     std::string current_ssid, current_ip_address;
     g_network_manager->get_connection_info(&current_ssid, &current_ip_address);

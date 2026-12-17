@@ -38,3 +38,10 @@ std::vector<std::string> split_string(const std::string &str, const std::string 
     result.push_back(str.substr(start));
     return result;
 }
+
+DateTime get_boot_time(RTC_DS3231 *rtc) {
+    DateTime now = rtc->now();
+    uint32_t uptime_seconds = millis() / 1000;
+    DateTime boot_time = now - TimeSpan(uptime_seconds);
+    return boot_time;
+}

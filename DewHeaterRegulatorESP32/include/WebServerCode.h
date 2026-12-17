@@ -6,6 +6,7 @@
 #include "TimeSeriesBuffer.h"
 
 #include <ESPAsyncWebServer.h>
+#include <RTClib.h>
 
 #include <string>
 #include <array>
@@ -33,6 +34,14 @@ class WebServer {
             m_update_output_pins_function = update_function;
         }
 
+        void set_rtc(RTC_DS3231 *rtc) {
+            m_rtc = rtc;
+        }
+
+        void set_boot_time_ptr(DateTime *boot_time) {
+            m_boot_time = boot_time;
+        }
+
         void initialize();
 
         static String get_header();
@@ -45,6 +54,8 @@ class WebServer {
         TimeSeriesBuffer<float, MEASUREMENT_CHANNELS> *m_measurements_buffer = nullptr;
         std::array<unsigned char, N_OUTPUTS> *m_output_pin_states = nullptr;
         std::function<void()> m_update_output_pins_function = nullptr;
+        RTC_DS3231 *m_rtc = nullptr;
+        DateTime *m_boot_time = nullptr;
 
         void add_index_page();
 
@@ -57,6 +68,8 @@ class WebServer {
         void add_networks_managements();
 
         void add_not_found_page();
+
+        void add_settings_page();
 
         void add_simple_page(const std::string &path);
 

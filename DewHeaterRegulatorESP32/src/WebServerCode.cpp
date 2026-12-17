@@ -20,6 +20,10 @@ void WebServer::initialize() {
         Serial.println("Update output pins function is not initialized");
         return;
     }
+    if (m_boot_time == nullptr) {
+        Serial.println("Boot time is not set");
+        return;
+    }
 
     m_server->serveStatic("/www/", LittleFS, "/www/");
     m_server->serveStatic("/network_config.txt", LittleFS, "/network_config.txt");
@@ -30,6 +34,7 @@ void WebServer::initialize() {
     add_saved_networks_page();
     add_networks_managements();
     add_measurements_api();
+    add_settings_page();
 
     add_simple_page("/add_network");
 
@@ -63,22 +68,25 @@ String WebServer::get_footer() {
 
 
 void WebServer::add_index_page() {
-    TimeSeriesBuffer<float, MEASUREMENT_CHANNELS> *measurement_buffer = m_measurements_buffer;
     m_server->on("/", HTTP_GET,
-        [measurement_buffer](AsyncWebServerRequest *request) {
-            std::shared_ptr<TimeSeriesFrozenBuffer<float, MEASUREMENT_CHANNELS>> frozen_buffer = std::make_shared<TimeSeriesFrozenBuffer<float, MEASUREMENT_CHANNELS>>(measurement_buffer->get_frozen());
+        [this](AsyncWebServerRequest *request) {
+            std::shared_ptr<TimeSeriesFrozenBuffer<float, MEASUREMENT_CHANNELS>> frozen_buffer = std::make_shared<TimeSeriesFrozenBuffer<float, MEASUREMENT_CHANNELS>>(m_measurements_buffer->get_frozen());
+            DateTime boot_time = *m_boot_time;
 
             request->send(
                 LittleFS,
                 "/www/html/index.html",
                 "text/html",
                 false,
-                [frozen_buffer](const String &key) -> String {
+                [frozen_buffer, this](const String &key) -> String {
                     if (key == "HEADER") {
                         return WebServer::get_header();
                     }
                     if (key == "FOOTER") {
                         return WebServer::get_footer();
+                    }
+                    if (key == "BOOT_TIME_UNIX") {
+                        return String(m_boot_time->unixtime());
                     }
 
                     const TimeSeriesBuffer<float, MEASUREMENT_CHANNELS>& buffer = frozen_buffer->get_buffer();
@@ -124,16 +132,15 @@ void WebServer::add_index_page() {
 }
 
 void WebServer::add_measurements_api() {
-    TimeSeriesBuffer<float, MEASUREMENT_CHANNELS> *measurement_buffer = m_measurements_buffer;
     m_server->on(
         "/api/measurement",
         HTTP_GET,
-        [measurement_buffer](AsyncWebServerRequest *request) {
+        [this](AsyncWebServerRequest *request) {
 
             std::array<float, MEASUREMENT_CHANNELS> measurement;
             uint32_t time;
 
-            if (!measurement_buffer->latest(&measurement, &time)) {
+            if (!m_measurements_buffer->latest(&measurement, &time)) {
 
                 request->send(
                     503,
@@ -165,28 +172,26 @@ void WebServer::add_measurements_api() {
 }
 
 void WebServer::add_output_control_page() {
-    std::array<unsigned char, N_OUTPUTS> *output_pin_states = m_output_pin_states;
-
-    auto output_control_lambda = [output_pin_states](AsyncWebServerRequest *request) {
+    auto output_control_lambda = [this](AsyncWebServerRequest *request) {
         String output_states = "";
-        for (size_t i = 0; i < output_pin_states->size(); ++i) {
-            output_states += "Output " + String(i) + ": " + String(output_pin_states->at(i)) + "<br>";
+        for (size_t i = 0; i < m_output_pin_states->size(); ++i) {
+            output_states += "Output " + String(i) + ": " + String(m_output_pin_states->at(i)) + "<br>";
         }
         request->send(
                 LittleFS,
                 "/www/html/output_control.html",
                 "text/html",
                 false,
-                [output_states, output_pin_states](const String &key) -> String {
+                [output_states, this](const String &key) -> String {
                     if (key == "HEADER") {
                         return WebServer::get_header();
                     }
                     if (key == "FOOTER") {
                         return WebServer::get_footer();
                     }
-                    for (size_t i = 0; i < output_pin_states->size(); ++i) {
+                    for (size_t i = 0; i < m_output_pin_states->size(); ++i) {
                         if (key == "OUTPUT_" + String(i)) {
-                            return String(output_pin_states->at(i));
+                            return String(m_output_pin_states->at(i));
                         }
                     }
                     return String();
@@ -194,19 +199,18 @@ void WebServer::add_output_control_page() {
         );
     };
 
-    std::function<void()> update_output_pins_function = m_update_output_pins_function;
-    m_server->on("/set_output_voltage_post", HTTP_POST, [output_control_lambda, output_pin_states, update_output_pins_function](AsyncWebServerRequest *request) {
-        for (unsigned int i_output = 0; i_output < output_pin_states->size(); i_output++)  {
+    m_server->on("/set_output_voltage_post", HTTP_POST, [output_control_lambda, this](AsyncWebServerRequest *request) {
+        for (unsigned int i_output = 0; i_output < m_output_pin_states->size(); i_output++)  {
             if (request->hasParam("output_" + String(i_output), true)) {
                 int output_value = request->getParam("output_" + String(i_output), true)->value().toInt();
                 if (output_value < 0)   output_value = 0;
                 if (output_value > 100) output_value = 100;
-                output_pin_states->at(i_output) = output_value;
+                m_output_pin_states->at(i_output) = output_value;
             }
         }
-        update_output_pins_function();
+        m_update_output_pins_function();
         output_control_lambda(request);
-        //request->send(400, "text/plain", "Invalid parameters");
+        request->redirect("/output_control");
     });
 
     m_server->on("/output_control", HTTP_GET, output_control_lambda);
@@ -252,28 +256,27 @@ void WebServer::add_saved_networks_page() {
 
 void WebServer::add_networks_managements()  {
 
-    WifiConnectionsManager *network_manager = m_network_manager;
-    m_server->on("/add_network_info_post", HTTP_POST, [network_manager](AsyncWebServerRequest *request) {
+    m_server->on("/add_network_info_post", HTTP_POST, [this](AsyncWebServerRequest *request) {
         if (request->hasParam("ssid", true) && request->hasParam("password", true)) {
             String ssid = request->getParam("ssid", true)->value();
             String password = request->getParam("password", true)->value();
-            network_manager->add_network(ssid.c_str(), password.c_str(), true);
-            network_manager->update_storage();
+            m_network_manager->add_network(ssid.c_str(), password.c_str(), true);
+            m_network_manager->update_storage();
         }
-        request->send(200, "text/plain", "Network added");
+        request->redirect("/saved_networks");
     });
 
-    m_server->on("/change_password_post", HTTP_POST, [network_manager](AsyncWebServerRequest *request) {
+    m_server->on("/change_password_post", HTTP_POST, [this](AsyncWebServerRequest *request) {
         if (request->hasParam("ssid", true) && request->hasParam("password", true)) {
             String ssid = request->getParam("ssid", true)->value();
             String password = request->getParam("password", true)->value();
-            network_manager->change_password(ssid.c_str(), password.c_str());
-            network_manager->update_storage();
+            m_network_manager->change_password(ssid.c_str(), password.c_str());
+            m_network_manager->update_storage();
         }
         request->send(200, "text/plain", "Password changed");
     });
 
-    m_server->on("/reorder_networks", HTTP_POST, [network_manager](AsyncWebServerRequest *request) {
+    m_server->on("/reorder_networks", HTTP_POST, [this](AsyncWebServerRequest *request) {
         std::vector<std::string> ssids;
         std::vector<bool> should_connect;
         if (request->hasParam("ssids", true)) {
@@ -285,8 +288,8 @@ void WebServer::add_networks_managements()  {
                 should_connect.push_back(str == "true");
             }
         }
-        network_manager->reorder_networks(ssids, should_connect);
-        network_manager->update_storage();
+        m_network_manager->reorder_networks(ssids, should_connect);
+        m_network_manager->update_storage();
         request->send(200, "text/plain", "Networks reordered");
     });
 
@@ -300,6 +303,56 @@ void WebServer::add_not_found_page() {
         }
     );
 };
+
+void WebServer::add_settings_page() {
+    m_server->on("/settings", HTTP_GET, [this](AsyncWebServerRequest *request) {
+        DateTime now = m_rtc->now();
+        request->send(LittleFS, "/www/html/settings.html", "text/html", false, [now](const String &key) -> String {
+            if (key == "HEADER") {
+                return get_header();
+            }
+            if (key == "FOOTER") {
+                return get_footer();
+            }
+            if (key == "TIME_YEAR") {
+                return String(now.year());
+            }
+            if (key == "TIME_MONTH") {
+                return String(now.month());
+            }
+            if (key == "TIME_DAY") {
+                return String(now.day());
+            }
+            if (key == "TIME_HOUR") {
+                return String(now.hour());
+            }
+            if (key == "TIME_MINUTE") {
+                return String(now.minute());
+            }
+            if (key == "TIME_SECOND") {
+                return String(now.second());
+            }
+            return String();
+        });
+    });
+
+    m_server->on("/set_current_time", HTTP_POST, [this](AsyncWebServerRequest *request) {
+        if (m_rtc == nullptr) {
+            request->send(500, "text/plain", "RTC not initialized");
+            return;
+        }
+        int year = request->getParam("year", true)->value().toInt();
+        int month = request->getParam("month", true)->value().toInt();
+        int day = request->getParam("day", true)->value().toInt();
+        int hour = request->getParam("hour", true)->value().toInt();
+        int minute = request->getParam("minute", true)->value().toInt();
+        int second = request->getParam("second", true)->value().toInt();
+        m_rtc->adjust(DateTime(year, month, day, hour, minute, second));
+        *m_boot_time = get_boot_time(m_rtc);
+
+        request->redirect("/settings");
+    });
+}
 
 void WebServer::add_simple_page(const std::string &path) {
     m_server->on(path.c_str(), HTTP_GET, [path](AsyncWebServerRequest *request) {

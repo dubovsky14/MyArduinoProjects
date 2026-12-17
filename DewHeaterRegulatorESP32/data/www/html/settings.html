@@ -5,40 +5,59 @@
     </script>
     <center>
         <h2 class="mb-4">Set Current Time</h2>
-        <form action="/set_current_time" method="post">
             <table>
                 <tr>
                     <td>Year:</td>
-                    <td><input type="number" name="year" value="%TIME_YEAR%" min="1970" max="2100"></td>
+                    <td><input type="number" name="year" min="1970" max="2100"></td>
                 </tr>
                 <tr>
                     <td>Month:</td>
-                    <td><input type="number" name="month" value="%TIME_MONTH%" min="1" max="12"></td>
+                    <td><input type="number" name="month" min="1" max="12"></td>
                 </tr>
                 <tr>
                     <td>Day:</td>
-                    <td><input type="number" name="day" value="%TIME_DAY%" min="1" max="31"></td>
+                    <td><input type="number" name="day" min="1" max="31"></td>
                 </tr>
                 <tr>
                     <td>Hour:</td>
-                    <td><input type="number" name="hour" value="%TIME_HOUR%" min="0" max="23"></td>
+                    <td><input type="number" name="hour" min="0" max="23"></td>
                 </tr>
                 <tr>
                     <td>Minute:</td>
-                    <td><input type="number" name="minute" value="%TIME_MINUTE%" min="0" max="59"></td>
+                    <td><input type="number" name="minute" min="0" max="59"></td>
                 </tr>
                 <tr>
                     <td>Second:</td>
-                    <td><input type="number" name="second" value="%TIME_SECOND%" min="0" max="59"></td>
+                    <td><input type="number" name="second" min="0" max="59"></td>
                 </tr>
             </table>
-            <input class="mt-4 btn btn-primary" type="submit" value="Set Time">
-        </form>
+        <button class="mt-4 btn btn-primary" onclick="setCurrentTime()">Set Time</button>
+
+        <br>
 
         <button class="mt-4 btn btn-secondary" onclick="loadCurrentTime()">Fill Current Time</button>
 
     </center>
     <script>
+
+        function setLocalTimeFromSentUTC() {
+            const year = %TIME_YEAR%;
+            const month = %TIME_MONTH%;
+            const day = %TIME_DAY%;
+            const hour = %TIME_HOUR%;
+            const minute = %TIME_MINUTE%;
+            const second = %TIME_SECOND%;
+            const dateUTC = new Date(Date.UTC(year, month - 1, day, hour, minute, second));
+            const localDate = new Date(dateUTC.getTime());
+            document.querySelector('input[name="year"]').value = localDate.getFullYear();
+            document.querySelector('input[name="month"]').value = localDate.getMonth() + 1;
+            document.querySelector('input[name="day"]').value = localDate.getDate();
+            document.querySelector('input[name="hour"]').value = localDate.getHours();
+            document.querySelector('input[name="minute"]').value = localDate.getMinutes();
+            document.querySelector('input[name="second"]').value = localDate.getSeconds();
+        }
+        setLocalTimeFromSentUTC();
+
         function loadCurrentTime() {
             const now = new Date();
             document.querySelector('input[name="year"]').value = now.getFullYear();
@@ -48,6 +67,39 @@
             document.querySelector('input[name="minute"]').value = now.getMinutes();
             document.querySelector('input[name="second"]').value = now.getSeconds();
         }
+
+        function setCurrentTime() {
+            const year = document.querySelector('input[name="year"]').value;
+            const month = document.querySelector('input[name="month"]').value;
+            const day = document.querySelector('input[name="day"]').value;
+            const hour = document.querySelector('input[name="hour"]').value;
+            const minute = document.querySelector('input[name="minute"]').value;
+            const second = document.querySelector('input[name="second"]').value;
+
+            // now we need to convert to UTC
+            const localDate = new Date(year, month - 1, day, hour, minute, second);
+            const utcYear = localDate.getUTCFullYear();
+            const utcMonth = localDate.getUTCMonth() + 1;
+            const utcDay = localDate.getUTCDate();
+            const utcHour = localDate.getUTCHours();
+            const utcMinute = localDate.getUTCMinutes();
+            const utcSecond = localDate.getUTCSeconds();
+
+            const formData = new FormData();
+            formData.append("year", utcYear);
+            formData.append("month", utcMonth);
+            formData.append("day", utcDay);
+            formData.append("hour", utcHour);
+            formData.append("minute", utcMinute);
+            formData.append("second", utcSecond);
+
+            fetch("/set_current_time", {
+                method: "POST",
+                body: formData
+            });
+
+        }
+
     </script>
 </body>
 
