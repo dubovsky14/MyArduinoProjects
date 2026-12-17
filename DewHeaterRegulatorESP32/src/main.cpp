@@ -7,6 +7,8 @@
 #include <Adafruit_AHTX0.h>
 #include <Adafruit_SSD1306.h>
 #include <RTClib.h>
+#include "SD.h"
+#include "SPI.h"
 
 #include "TimeSeriesBuffer.h"
 #include "Measurement.h"
@@ -40,6 +42,8 @@ const std::string password = "123456789";
 const int g_measurement_interval_ms = 100;
 RTC_DS3231 rtc;
 DateTime boot_time;
+
+std::unique_ptr<File> g_log_file = nullptr;
 
 
 const std::array<unsigned char, N_OUTPUTS> g_output_pin_numbers = {25, 26, 27};
@@ -173,6 +177,13 @@ void measurement_task(void *parameters)  {
         Serial.println(json);
 
         vTaskDelayUntil(&lastWakeTime, period);
+
+        if (g_log_file && *g_log_file) {
+            (*g_log_file).print(json);
+            (*g_log_file).print("\n");
+            (*g_log_file).flush();
+            Serial.println("Logged measurement to file");
+        }
     }
 }
 
@@ -263,8 +274,45 @@ void setup()
 
     g_display.begin(SSD1306_SWITCHCAPVCC, OLED_ADDR);
     print_messages_to_display(&g_display, {"Hello"}, 3);
-    delay(1000);
 
+    if(!SD.begin(5)){
+        Serial.println("Card Mount Failed");
+        return;
+    }
+    uint8_t cardType = SD.cardType();
+
+    if(cardType == CARD_NONE){
+        Serial.println("No SD card attached");
+        return;
+    }
+
+    Serial.print("SD Card Type: ");
+    if(cardType == CARD_MMC){
+        Serial.println("MMC");
+    } else if(cardType == CARD_SD){
+        Serial.println("SDSC");
+    } else if(cardType == CARD_SDHC){
+        Serial.println("SDHC");
+    } else {
+        Serial.println("UNKNOWN");
+    }
+
+    uint64_t cardSize = SD.cardSize() / (1024 * 1024);
+    Serial.printf("SD Card Size: %lluMB\n", cardSize);
+
+    uint32_t current_time = rtc.now().unixtime();
+    const std::string log_file_name = "/log_" + std::to_string(current_time) + ".txt";
+
+    if (!SD.exists(log_file_name.c_str())) {
+        g_log_file = std::make_unique<File>(SD.open(log_file_name.c_str(), FILE_WRITE));
+        Serial.println(("Log file created: " + log_file_name).c_str());
+        if (g_log_file && *g_log_file) {
+            g_log_file->print("Boot_time: ");
+            g_log_file->print(boot_time.timestamp());
+        }
+    }
+
+    delay(1000);
 }
 
 void loop()     {
