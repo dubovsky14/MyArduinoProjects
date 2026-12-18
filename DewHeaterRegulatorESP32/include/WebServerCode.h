@@ -4,6 +4,7 @@
 
 #include "WifiConnectionsManager.h"
 #include "TimeSeriesBuffer.h"
+#include "ExternalStorageInfo.h"
 
 #include <ESPAsyncWebServer.h>
 #include <RTClib.h>
@@ -42,6 +43,10 @@ class WebServer {
             m_boot_time = boot_time;
         }
 
+        void set_external_storage_info(const ExternalStorageInfo &external_storage_info) {
+            m_external_storage_info = external_storage_info;
+        }
+
         void initialize();
 
         static String get_header();
@@ -56,6 +61,7 @@ class WebServer {
         std::function<void()> m_update_output_pins_function = nullptr;
         RTC_DS3231 *m_rtc = nullptr;
         DateTime *m_boot_time = nullptr;
+        ExternalStorageInfo m_external_storage_info;
 
         void add_index_page();
 
@@ -66,6 +72,8 @@ class WebServer {
         void add_saved_networks_page();
 
         void add_networks_managements();
+
+        void add_download_logs_page();
 
         void add_not_found_page();
 

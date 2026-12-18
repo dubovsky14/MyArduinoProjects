@@ -1,5 +1,6 @@
 #include <Arduino.h>
 #include <LittleFS.h>
+#include <SD.h>
 
 #include "WebServerCode.h"
 
@@ -27,6 +28,9 @@ void WebServer::initialize() {
 
     m_server->serveStatic("/www/", LittleFS, "/www/");
     m_server->serveStatic("/network_config.txt", LittleFS, "/network_config.txt");
+    if (m_external_storage_info.connected) {
+        m_server->serveStatic("/logs/", SD, "/logs/");
+    }
 
     add_index_page();
 
@@ -294,6 +298,75 @@ void WebServer::add_networks_managements()  {
     });
 
 };
+
+void WebServer::add_download_logs_page() {
+    if (!m_external_storage_info.is_connected()) {
+        add_simple_page("/download_logs_unconnected.html");
+        return;
+    }
+    m_server->on("/download_logs", HTTP_GET, [this](AsyncWebServerRequest *request) {
+        std::vector<std::string> logs_addresses;
+        std::vector<long> logs_unix_times;
+
+        File root = fs.open("/logs");
+        if(!root){
+            Serial.println("Failed to open /logs/ directory");
+            return;
+        }
+        if(!root.isDirectory()){
+            Serial.println("Not a directory");
+            return;
+        }
+
+        File file = root.openNextFile();
+        while(file){
+            if(file.isDirectory()){
+                file = root.openNextFile();
+                continue;
+            }
+            else {
+                const std::string log_address = file.name();
+                logs_addresses.push_back(log_address);
+
+                // extract the unix time from the log file name
+                size_t start_pos = log_address.find("log_") + 4;
+                size_t end_pos = log_address.find(".csv");
+                if (start_pos != std::string::npos && end_pos != std::string::npos && end_pos > start_pos) {
+                    std::string unix_time_str = log_address.substr(start_pos, end_pos - start_pos);
+                    logs_unix_times.push_back(std::stol(unix_time_str));
+                }
+            }
+            file = root.openNextFile();
+        }
+
+        request->send(LittleFS, "/www/html/download_logs.html", "text/html", false, [logs_addresses, logs_unix_times](const String &key) -> String {
+            if (key == "HEADER") {
+                return get_header();
+            }
+            if (key == "FOOTER") {
+                return get_footer();
+            }
+            if (key == "LOGS_ADDRESSES") {
+                String result;
+                for (size_t i = 0; i < logs_addresses.size(); ++i) {
+                    if (i > 0) result += ",";
+                    result += "\"" + String(logs_addresses[i].c_str()) + "\"";
+                }
+                return result;
+            }
+            if (key == "LOGS_UNIX_TIMES") {
+                String result;
+                for (size_t i = 0; i < logs_unix_times.size(); ++i) {
+                    if (i > 0) result += ",";
+                    result += String(logs_unix_times[i]);
+                }
+                return result;
+            }
+            return String();
+        });
+
+    });
+}
 
 
 void WebServer::add_not_found_page() {

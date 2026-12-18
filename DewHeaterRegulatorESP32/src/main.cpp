@@ -14,7 +14,7 @@
 #include "Measurement.h"
 #include "WifiConnectionsManager.h"
 #include "WebServerCode.h"
-
+#include "ExternalStorageInfo.h"
 
 #include "utils.h"
 
@@ -163,12 +163,13 @@ void measurement_task(void *parameters)  {
 
         // Send the new measurement to connected browsers
         char json[128];
+        const auto current_time_ms = millis();
 
         snprintf(
             json,
             sizeof(json),
             "{\"time\":%.3f,\"temperature\":%.3f,\"humidity\":%.3f}",
-            millis() / 1000.0,
+            current_time_ms / 1000.0,
             measurement[0],
             measurement[1]
         );
@@ -179,16 +180,69 @@ void measurement_task(void *parameters)  {
         vTaskDelayUntil(&lastWakeTime, period);
 
         if (g_log_file && *g_log_file) {
-            (*g_log_file).print(json);
-            (*g_log_file).print("\n");
-            (*g_log_file).flush();
+            g_log_file->printf("%.3f,%.3f,%.3f\n", current_time_ms / 1000.0, measurement[0], measurement[1]);
+            g_log_file->flush();
             Serial.println("Logged measurement to file");
         }
     }
 }
 
-void setup()
-{
+
+ExternalStorageInfo initialize_sd_card() {
+    ExternalStorageInfo storage_info;
+
+    if(!SD.begin(5)){
+        Serial.println("Card Mount Failed");
+        return storage_info;
+    }
+    uint8_t cardType = SD.cardType();
+
+    if (cardType == CARD_NONE){
+        Serial.println("No SD card attached");
+        return storage_info;
+    }
+
+    Serial.print("SD Card Type: ");
+    if(cardType == CARD_MMC){
+        Serial.println("MMC");
+    } else if(cardType == CARD_SD){
+        Serial.println("SDSC");
+    } else if(cardType == CARD_SDHC){
+        Serial.println("SDHC");
+    } else {
+        Serial.println("UNKNOWN");
+    }
+
+    uint64_t cardSize = SD.cardSize() / (1024 * 1024);
+    Serial.printf("SD Card Size: %lluMB\n", cardSize);
+
+    if (!SD.exists("/logs")) {
+        SD.mkdir("/logs");
+    }
+
+    uint32_t current_time = rtc.now().unixtime();
+    const std::string log_file_name = "/logs/log_" + std::to_string(current_time) + ".csv";
+    if (!SD.exists(log_file_name.c_str())) {
+
+        g_log_file = std::make_unique<File>(SD.open(log_file_name.c_str(), FILE_WRITE));
+        Serial.println(("Log file created: " + log_file_name).c_str());
+        if (g_log_file && *g_log_file) {
+            g_log_file->print("#Boot_time: ");
+            g_log_file->print(boot_time.timestamp());
+            g_log_file->println("time_s,temperature,humidity");
+        }
+    }
+
+    storage_info.connected = true;
+    storage_info.card_size = cardSize;
+    storage_info.current_log_address = log_file_name;
+    storage_info.log_file = &g_log_file;
+
+    return storage_info;
+}
+
+
+void setup()    {
     Serial.begin(115200);
 
     for (unsigned char pin : g_output_pin_numbers) {
@@ -235,6 +289,8 @@ void setup()
     Serial.print("Current IP address: ");
     Serial.println(current_ip_address.c_str());
 
+    const ExternalStorageInfo external_storage_info = initialize_sd_card();
+    web_server.set_external_storage_info(external_storage_info);
 
     web_server.initialize();
 
@@ -262,7 +318,6 @@ void setup()
         Serial.println("Failed to create measurement task");
     }
 
-    // put your setup code here, to run once:
     pinMode(g_button_output_switch_index, INPUT);
     pinMode(g_button_voltage_increase_index, INPUT);
     pinMode(g_button_voltage_decrease_index, INPUT);
@@ -274,43 +329,6 @@ void setup()
 
     g_display.begin(SSD1306_SWITCHCAPVCC, OLED_ADDR);
     print_messages_to_display(&g_display, {"Hello"}, 3);
-
-    if(!SD.begin(5)){
-        Serial.println("Card Mount Failed");
-        return;
-    }
-    uint8_t cardType = SD.cardType();
-
-    if(cardType == CARD_NONE){
-        Serial.println("No SD card attached");
-        return;
-    }
-
-    Serial.print("SD Card Type: ");
-    if(cardType == CARD_MMC){
-        Serial.println("MMC");
-    } else if(cardType == CARD_SD){
-        Serial.println("SDSC");
-    } else if(cardType == CARD_SDHC){
-        Serial.println("SDHC");
-    } else {
-        Serial.println("UNKNOWN");
-    }
-
-    uint64_t cardSize = SD.cardSize() / (1024 * 1024);
-    Serial.printf("SD Card Size: %lluMB\n", cardSize);
-
-    uint32_t current_time = rtc.now().unixtime();
-    const std::string log_file_name = "/log_" + std::to_string(current_time) + ".txt";
-
-    if (!SD.exists(log_file_name.c_str())) {
-        g_log_file = std::make_unique<File>(SD.open(log_file_name.c_str(), FILE_WRITE));
-        Serial.println(("Log file created: " + log_file_name).c_str());
-        if (g_log_file && *g_log_file) {
-            g_log_file->print("Boot_time: ");
-            g_log_file->print(boot_time.timestamp());
-        }
-    }
 
     delay(1000);
 }

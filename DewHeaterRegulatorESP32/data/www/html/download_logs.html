@@ -1,0 +1,33 @@
+
+%HEADER%
+    <center>
+        <h2 class="mb-4">Download Logs</h2>
+
+        <p>Select a log to download:</p>
+        <div>
+            <ul id="logs_list"></ul>
+        </div>
+
+    </center>
+
+    <script>
+        document.getElementById("href_download_logs").classList.add("active");
+
+
+        const logs_addresses = [%LOGS_ADDRESSES%];
+        const logs_unix_times = [%LOGS_UNIX_TIMES%];
+        const logs_list = document.getElementById("logs_list");
+        for (let i = 0; i < logs_addresses.length; i++) {
+            const li = document.createElement("li");
+            const a = document.createElement("a");
+            a.href = logs_addresses[i];
+            a.textContent = new Date(logs_unix_times[i] * 1000).toLocaleString();
+            li.appendChild(a);
+            logs_list.appendChild(li);
+        }
+    </script>
+
+</body>
+
+%FOOTER%
+</html>
