@@ -35,7 +35,7 @@ WebServer web_server(&server);
 
 Adafruit_AHTX0 aht;
 
-const int g_measurement_interval_ms = 100;
+const int g_measurement_interval_ms = 1000;
 RTC_DS3231 rtc;
 DateTime boot_time;
 
@@ -203,7 +203,7 @@ void check_network_and_reconnect_if_needed(void *parameters)  {
 ExternalStorageInfo initialize_sd_card() {
     ExternalStorageInfo storage_info;
 
-    if(!SD.begin(5)){
+    if(!SD.begin(5, SPI, 1'000'000)){
         Serial.println("Card Mount Failed");
         return storage_info;
     }
@@ -230,6 +230,7 @@ ExternalStorageInfo initialize_sd_card() {
 
     if (!SD.exists("/logs")) {
         SD.mkdir("/logs");
+        Serial.println("Created /logs directory");
     }
 
     uint32_t current_time = rtc.now().unixtime();
@@ -237,11 +238,17 @@ ExternalStorageInfo initialize_sd_card() {
     if (!SD.exists(log_file_name.c_str())) {
 
         g_log_file = std::make_unique<File>(SD.open(log_file_name.c_str(), FILE_WRITE));
-        Serial.println(("Log file created: " + log_file_name).c_str());
+        if (*g_log_file) {
+            Serial.println(("Log file created: " + log_file_name).c_str());
+        }
+        else {
+            Serial.println("Failed to create log file");
+        }
         if (g_log_file && *g_log_file) {
             g_log_file->print("#Boot_time: ");
-            g_log_file->print(boot_time.timestamp());
+            g_log_file->println(boot_time.timestamp());
             g_log_file->println("time_s,temperature,humidity");
+
         }
     }
 

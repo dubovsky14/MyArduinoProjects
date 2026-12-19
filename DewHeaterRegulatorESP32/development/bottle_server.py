@@ -143,7 +143,7 @@ def download_logs():
 
     logs_addresses = ["/logs/log_0.txt", "/logs/log_1.txt", "/logs/log_2.txt"]
     logs_unix_times = [1797452554, 1797452654, 1797452754]
-    logs_sizes = [12425326, 123545, 123575]
+    logs_sizes = [12425326, 123545, 156575]
     return render_template("html/download_logs.html", {
         "LOGS_ADDRESSES": ",".join(f'"{x}"' for x in logs_addresses),
         "LOGS_UNIX_TIMES": ",".join(str(x) for x in logs_unix_times),

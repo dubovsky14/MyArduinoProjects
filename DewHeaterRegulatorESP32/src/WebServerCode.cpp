@@ -28,9 +28,7 @@ void WebServer::initialize() {
 
     m_server->serveStatic("/www/", LittleFS, "/www/");
     m_server->serveStatic("/network_config.txt", LittleFS, "/network_config.txt");
-    if (m_external_storage_info.connected) {
-        m_server->serveStatic("/logs/", SD, "/logs/");
-    }
+
 
     add_index_page();
 
@@ -39,10 +37,15 @@ void WebServer::initialize() {
     add_networks_managements();
     add_measurements_api();
     add_settings_page();
+    add_download_logs_page();
 
     add_simple_page("/add_network");
 
     add_not_found_page();
+
+    if (m_external_storage_info.connected) {
+        m_server->serveStatic("/logs/", SD, "/logs/");
+    }
 }
 
 
@@ -301,13 +304,27 @@ void WebServer::add_networks_managements()  {
 
 void WebServer::add_download_logs_page() {
     if (!m_external_storage_info.connected) {
-        add_simple_page("/download_logs_unconnected.html");
+        m_server->on("/download_logs", HTTP_GET, [this](AsyncWebServerRequest *request) {
+            request->send(LittleFS, "/www/html/download_logs_unconnected.html", "text/html", false, [](const String &key) -> String {
+                if (key == "HEADER") {
+                    return get_header();
+                }
+                if (key == "FOOTER") {
+                    return get_footer();
+                }
+                return "";
+            });
+        });
+        Serial.println("SD card not connected, adding fallback for download_logs_unconnected");
         return;
     }
+
     m_server->on("/download_logs", HTTP_GET, [this](AsyncWebServerRequest *request) {
         std::vector<std::string>    logs_addresses;
         std::vector<long>           logs_unix_times;
         std::vector<uint64_t>       logs_sizes;
+
+        Serial.println("Adding download logs page");
 
         File root = SD.open("/logs");
         if(!root){
@@ -337,12 +354,13 @@ void WebServer::add_download_logs_page() {
                     logs_unix_times.push_back(std::stol(unix_time_str));
                 }
 
-                log_sizes.push_back(file.size());
+                logs_sizes.push_back(file.size());
             }
             file = root.openNextFile();
         }
 
-        request->send(LittleFS, "/www/html/download_logs.html", "text/html", false, [logs_addresses, logs_unix_times](const String &key) -> String {
+        Serial.println("Sending download logs page");
+        request->send(LittleFS, "/www/html/download_logs.html", "text/html", false, [logs_addresses, logs_unix_times, logs_sizes](const String &key) -> String {
             if (key == "HEADER") {
                 return get_header();
             }
@@ -371,6 +389,7 @@ void WebServer::add_download_logs_page() {
                     if (i > 0) result += ",";
                     result += String(logs_sizes[i]);
                 }
+                return result;
             }
             return String();
         });
