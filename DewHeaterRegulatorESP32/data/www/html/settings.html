@@ -31,11 +31,21 @@
                     <td><input type="number" name="second" min="0" max="59"></td>
                 </tr>
             </table>
-        <button class="mt-4 btn btn-primary" onclick="setCurrentTime()">Set Time</button>
+
+
+        <button class="mt-4 btn btn-success" onclick="loadCurrentTime(); setCurrentTime();">Synchronize with system time</button>
+
+        <br>
+
+        <button class="mt-4 btn btn-secondary" onclick="setCurrentTime()">Set Time</button>
 
         <br>
 
         <button class="mt-4 btn btn-secondary" onclick="loadCurrentTime()">Fill Current Time</button>
+
+
+
+
 
     </center>
     <script>
