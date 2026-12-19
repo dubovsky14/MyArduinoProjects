@@ -265,7 +265,7 @@ void WebServer::add_networks_managements()  {
             String ssid = request->getParam("ssid", true)->value();
             String password = request->getParam("password", true)->value();
             m_network_manager->add_network(ssid.c_str(), password.c_str(), true);
-            m_network_manager->update_storage();
+            m_network_manager->update_storage_saved_networks();
         }
         request->redirect("/saved_networks");
     });
@@ -275,7 +275,7 @@ void WebServer::add_networks_managements()  {
             String ssid = request->getParam("ssid", true)->value();
             String password = request->getParam("password", true)->value();
             m_network_manager->change_password(ssid.c_str(), password.c_str());
-            m_network_manager->update_storage();
+            m_network_manager->update_storage_saved_networks();
         }
         request->send(200, "text/plain", "Password changed");
     });
@@ -293,14 +293,14 @@ void WebServer::add_networks_managements()  {
             }
         }
         m_network_manager->reorder_networks(ssids, should_connect);
-        m_network_manager->update_storage();
+        m_network_manager->update_storage_saved_networks();
         request->send(200, "text/plain", "Networks reordered");
     });
 
 };
 
 void WebServer::add_download_logs_page() {
-    if (!m_external_storage_info.is_connected()) {
+    if (!m_external_storage_info.connected) {
         add_simple_page("/download_logs_unconnected.html");
         return;
     }
@@ -308,7 +308,7 @@ void WebServer::add_download_logs_page() {
         std::vector<std::string> logs_addresses;
         std::vector<long> logs_unix_times;
 
-        File root = fs.open("/logs");
+        File root = SD.open("/logs");
         if(!root){
             Serial.println("Failed to open /logs/ directory");
             return;

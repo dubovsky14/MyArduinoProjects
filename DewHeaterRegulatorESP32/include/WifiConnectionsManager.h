@@ -27,11 +27,15 @@ class WifiConnectionsManager {
     public:
         WifiConnectionsManager() = delete;
 
-        WifiConnectionsManager(const std::string& file_with_networks, const std::string& ap_ssid, const std::string& ap_password);
+        WifiConnectionsManager(const std::string& file_with_networks, const std::string& ap_config);
 
-        void load_storage();
+        void load_saved_networks();
 
-        void update_storage();
+        void load_access_point_config();
+
+        void update_storage_saved_networks();
+
+        void update_storage_access_point();
 
         void remove_network(const std::string& ssid);
 
@@ -51,6 +55,11 @@ class WifiConnectionsManager {
 
         void initialize_connection();
 
+        /**
+         * True if the device is currently connected to a Wi-Fi network of other device or it its own access point is active
+         */
+        bool is_connected() const;
+
         void get_connection_info(std::string *ssid, std::string *ip_address)  const;
 
         void set_connection_timeout(unsigned int timeout_ms) { m_connection_timeout_ms = timeout_ms; };
@@ -63,10 +72,18 @@ class WifiConnectionsManager {
 
         void reorder_networks(const std::vector<std::string>& ssids, const std::vector<bool>& should_connect);
 
+        void set_access_point_ssid_and_password(const std::string& ssid, const std::string& new_password)   {
+            m_ap_ssid = ssid;
+            m_ap_password = new_password;
+            update_storage_access_point();
+        };
+
 
     private:
         std::vector<SavedNetwork> m_networks;
         std::string m_file_with_networks;
+        std::string m_access_point_config;
+
         std::string m_ap_ssid;
         std::string m_ap_password;
 

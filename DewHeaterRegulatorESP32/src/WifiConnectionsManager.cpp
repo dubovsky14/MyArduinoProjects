@@ -4,13 +4,14 @@
 
 #include <LittleFS.h>
 
-WifiConnectionsManager::WifiConnectionsManager(const std::string& file_with_networks, const std::string& ap_ssid, const std::string& ap_password)
-    : m_file_with_networks(file_with_networks), m_ap_ssid(ap_ssid), m_ap_password(ap_password) {
+WifiConnectionsManager::WifiConnectionsManager(const std::string& file_with_networks, const std::string& access_point_config)
+    : m_file_with_networks(file_with_networks), m_access_point_config(access_point_config) {
 
-    load_storage();
+    load_saved_networks();
+    load_access_point_config();
 }
 
-void WifiConnectionsManager::load_storage() {
+void WifiConnectionsManager::load_saved_networks() {
     m_networks.clear();
     if (LittleFS.exists(m_file_with_networks.c_str())) {
         File file = LittleFS.open(m_file_with_networks.c_str(), "r");
@@ -49,7 +50,39 @@ void WifiConnectionsManager::load_storage() {
     }
 }
 
-void WifiConnectionsManager::update_storage() {
+
+void WifiConnectionsManager::load_access_point_config() {
+    if (LittleFS.exists(m_access_point_config.c_str())) {
+        File file = LittleFS.open(m_access_point_config.c_str(), "r");
+        if (file) {
+            std::string ssid, password;
+            std::string line;
+            while (file.available()) {
+                line = file.readStringUntil('\n').c_str();
+                if (line.length() != 0) {
+                    line = line.substr(0, line.length() - 1); // Remove trailing newline character if present
+                }
+                if (line.length() >= 6 && line.substr(0, 6) == "ssid: ") {
+                    ssid = line.substr(6);
+                } else if (line.length() >= 10 && line.substr(0, 10) == "password: ") {
+                    password = line.substr(10);
+                }
+            }
+            if (ssid == "" || password == "")   {
+                Serial.println("Failed to open access_point configuration file.");
+            }
+
+            m_ap_ssid = ssid;
+            m_ap_password = password;
+            Serial.println("Finished reading access_point configuration file.");
+        }
+        else {
+            Serial.println("Failed to open access_point configuration file.");
+        }
+    }
+}
+
+void WifiConnectionsManager::update_storage_saved_networks() {
     File file = LittleFS.open(m_file_with_networks.c_str(), "w");
     if (file) {
         for (const SavedNetwork& network : m_networks) {
@@ -63,6 +96,19 @@ void WifiConnectionsManager::update_storage() {
     else {
         Serial.print("Failed to open file for writing: ");
         Serial.println(m_file_with_networks.c_str());
+    }
+}
+
+void WifiConnectionsManager::update_storage_access_point() {
+    File file = LittleFS.open(m_access_point_config.c_str(), "w");
+    if (file) {
+        file.println("ssid: " + String(m_ap_ssid.c_str()));
+        file.println("password: " + String(m_ap_password.c_str()));
+        file.close();
+    }
+    else {
+        Serial.print("Failed to open file for writing: ");
+        Serial.println(m_access_point_config.c_str());
     }
 }
 
@@ -137,6 +183,10 @@ void WifiConnectionsManager::initialize_connection() {
     WiFi.softAP(m_ap_ssid.c_str(), m_ap_password.c_str());
     m_current_ssid = m_ap_ssid;
     m_current_ip_address = WiFi.softAPIP().toString().c_str();
+};
+
+bool WifiConnectionsManager::is_connected() const {
+    return WiFi.status() == WL_CONNECTED || WiFi.getMode() == WIFI_AP;
 };
 
 void WifiConnectionsManager::get_connection_info(std::string* ssid, std::string* ip_address)    const {

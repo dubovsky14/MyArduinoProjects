@@ -35,10 +35,6 @@ WebServer web_server(&server);
 
 Adafruit_AHTX0 aht;
 
-// Replace with your network credentials
-const std::string ssid     = "ESP32-Access-Point";
-const std::string password = "123456789";
-
 const int g_measurement_interval_ms = 100;
 RTC_DS3231 rtc;
 DateTime boot_time;
@@ -187,6 +183,22 @@ void measurement_task(void *parameters)  {
     }
 }
 
+void check_network_and_reconnect_if_needed(void *parameters)  {
+    TickType_t lastWakeTime = xTaskGetTickCount();
+
+    const TickType_t period = pdMS_TO_TICKS(10'000);
+
+    while (true) {
+        vTaskDelayUntil(&lastWakeTime, period);
+
+        if (g_network_manager == nullptr)       continue;
+        if (g_network_manager->is_connected())  continue;
+
+        g_network_manager->initialize_connection();
+    }
+}
+
+
 
 ExternalStorageInfo initialize_sd_card() {
     ExternalStorageInfo storage_info;
@@ -270,9 +282,8 @@ void setup()    {
     boot_time = get_boot_time(&rtc);
 
     g_network_manager = std::make_unique<WifiConnectionsManager>(
-        "/network_config.txt",
-        ssid,
-        password
+        "/wifi/saved_networks.txt",
+        "/wifi/ap_config.txt"
     );
 
     g_network_manager->initialize_connection();
@@ -317,6 +328,19 @@ void setup()    {
 
         Serial.println("Failed to create measurement task");
     }
+
+    if (xTaskCreate(
+            check_network_and_reconnect_if_needed,
+            "Connection monitoring",
+            4096,
+            nullptr,
+            1,
+            nullptr
+        ) != pdPASS) {
+
+        Serial.println("Failed to create connection monitoring task");
+    }
+
 
     pinMode(g_button_output_switch_index, INPUT);
     pinMode(g_button_voltage_increase_index, INPUT);
