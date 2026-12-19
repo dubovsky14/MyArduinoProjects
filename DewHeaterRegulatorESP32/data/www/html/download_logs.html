@@ -4,8 +4,12 @@
         <h2 class="mb-4">Download Logs</h2>
 
         <p>Select a log to download:</p>
+
         <div>
-            <ul id="logs_list"></ul>
+            <table id="logs_table" class="table table-sm">
+                <tr><td> Timestamp </td> <td>Size</td> <td>Link</td>    </tr>
+
+            </table>
         </div>
 
     </center>
@@ -16,14 +20,26 @@
 
         const logs_addresses = [%LOGS_ADDRESSES%];
         const logs_unix_times = [%LOGS_UNIX_TIMES%];
-        const logs_list = document.getElementById("logs_list");
+        const logs_sizes = [%LOGS_SIZES%];
+        const logs_table = document.getElementById("logs_table");
         for (let i = 0; i < logs_addresses.length; i++) {
-            const li = document.createElement("li");
+            const line = document.createElement("tr");
+            const file_timestamp = new Date(logs_unix_times[i] * 1000).toLocaleString()
+            const size_string = String(Math.round(logs_sizes[i]/1024)) + " kB";
+
+            const td1 = document.createElement("td");
+            td1.innerHTML = file_timestamp;
+
+            const td2 = document.createElement("td");
+            td2.innerHTML = size_string;
+
             const a = document.createElement("a");
             a.href = logs_addresses[i];
-            a.textContent = new Date(logs_unix_times[i] * 1000).toLocaleString();
-            li.appendChild(a);
-            logs_list.appendChild(li);
+            a.text = "Download"
+            line.appendChild(td1);
+            line.appendChild(td2);
+            line.appendChild(a);
+            logs_table.appendChild(line);
         }
     </script>
 

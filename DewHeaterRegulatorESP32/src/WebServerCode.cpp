@@ -305,8 +305,9 @@ void WebServer::add_download_logs_page() {
         return;
     }
     m_server->on("/download_logs", HTTP_GET, [this](AsyncWebServerRequest *request) {
-        std::vector<std::string> logs_addresses;
-        std::vector<long> logs_unix_times;
+        std::vector<std::string>    logs_addresses;
+        std::vector<long>           logs_unix_times;
+        std::vector<uint64_t>       logs_sizes;
 
         File root = SD.open("/logs");
         if(!root){
@@ -335,6 +336,8 @@ void WebServer::add_download_logs_page() {
                     std::string unix_time_str = log_address.substr(start_pos, end_pos - start_pos);
                     logs_unix_times.push_back(std::stol(unix_time_str));
                 }
+
+                log_sizes.push_back(file.size());
             }
             file = root.openNextFile();
         }
@@ -361,6 +364,13 @@ void WebServer::add_download_logs_page() {
                     result += String(logs_unix_times[i]);
                 }
                 return result;
+            }
+            if (key == "LOGS_SIZES")    {
+                String result;
+                for (size_t i = 0; i < logs_sizes.size(); ++i)  {
+                    if (i > 0) result += ",";
+                    result += String(logs_sizes[i]);
+                }
             }
             return String();
         });
