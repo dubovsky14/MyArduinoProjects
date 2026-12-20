@@ -47,11 +47,19 @@ class WebServer {
             m_external_storage_info = external_storage_info;
         }
 
+        void set_access_point_setting_callback(std::function<void(const std::string &, const std::string &)> callback) {
+            m_access_point_setting_callback = callback;
+        }
+
         void initialize();
+
+        static String get_template_content(const String &template_path);
 
         static String get_header();
 
         static String get_footer();
+
+        static String get_header_settings();
 
     private:
         AsyncWebServer *m_server = nullptr;
@@ -64,6 +72,8 @@ class WebServer {
         ExternalStorageInfo m_external_storage_info;
 
         void add_index_page();
+
+        std::function<void(const std::string &, const std::string &)> m_access_point_setting_callback = nullptr;
 
         void add_measurements_api();
 
@@ -78,6 +88,10 @@ class WebServer {
         void add_not_found_page();
 
         void add_settings_page();
+
+        void add_access_point_page();
+
+        void add_diagnostics_page();
 
         void add_simple_page(const std::string &path);
 

@@ -40,6 +40,9 @@ void WebServer::initialize() {
     add_download_logs_page();
 
     add_simple_page("/add_network");
+    add_simple_page("/settings");
+    add_access_point_page();
+    add_diagnostics_page();
 
     add_not_found_page();
 
@@ -49,28 +52,28 @@ void WebServer::initialize() {
 }
 
 
-String WebServer::get_header() {
-    String header;
-    File file = LittleFS.open("/www/html/header.html", "r");
+String WebServer::get_template_content(const String &template_path) {
+    String content;
+    File file = LittleFS.open(template_path, "r");
     if (file) {
         while (file.available()) {
-            header += char(file.read());
+            content += char(file.read());
         }
         file.close();
     }
-    return header;
+    return content;
+}
+
+String WebServer::get_header() {
+    return get_template_content("/www/html/header.html");
 }
 
 String WebServer::get_footer() {
-    String footer;
-    File file = LittleFS.open("/www/html/footer.html", "r");
-    if (file) {
-        while (file.available()) {
-            footer += char(file.read());
-        }
-        file.close();
-    }
-    return footer;
+    return get_template_content("/www/html/footer.html");
+}
+
+String WebServer::get_header_settings() {
+    return get_template_content("/www/html/header_settings.html");
 }
 
 
@@ -88,6 +91,9 @@ void WebServer::add_index_page() {
                 [frozen_buffer, this](const String &key) -> String {
                     if (key == "HEADER") {
                         return WebServer::get_header();
+                    }
+                    if (key == "HEADER_SETTINGS") {
+                        return WebServer::get_header_settings();
                     }
                     if (key == "FOOTER") {
                         return WebServer::get_footer();
@@ -196,6 +202,9 @@ void WebServer::add_output_control_page() {
                     if (key == "FOOTER") {
                         return WebServer::get_footer();
                     }
+                    if (key == "HEADER_SETTINGS") {
+                        return WebServer::get_header_settings();
+                    }
                     for (size_t i = 0; i < m_output_pin_states->size(); ++i) {
                         if (key == "OUTPUT_" + String(i)) {
                             return String(m_output_pin_states->at(i));
@@ -231,10 +240,13 @@ void WebServer::add_saved_networks_page() {
         const std::vector<SavedNetwork> saved_networks = network_manager ? network_manager->get_saved_networks() : std::vector<SavedNetwork>();
         request->send(LittleFS, "/www/html/saved_networks.html", "text/html", false, [saved_networks](const String &key) -> String {
             if (key == "HEADER") {
-                return get_header();
+                return get_header_settings();
             }
             if (key == "FOOTER") {
                 return get_footer();
+            }
+            if (key == "HEADER_SETTINGS") {
+                return WebServer::get_header_settings();
             }
             if (key == "NETWORKS_NAMES") {
                 String networks_names_str;
@@ -407,14 +419,17 @@ void WebServer::add_not_found_page() {
 };
 
 void WebServer::add_settings_page() {
-    m_server->on("/settings", HTTP_GET, [this](AsyncWebServerRequest *request) {
+    m_server->on("/settings_time", HTTP_GET, [this](AsyncWebServerRequest *request) {
         DateTime now = m_rtc->now();
-        request->send(LittleFS, "/www/html/settings.html", "text/html", false, [now](const String &key) -> String {
+        request->send(LittleFS, "/www/html/settings_time.html", "text/html", false, [now](const String &key) -> String {
             if (key == "HEADER") {
-                return get_header();
+                return get_header_settings();
             }
             if (key == "FOOTER") {
                 return get_footer();
+            }
+            if (key == "HEADER_SETTINGS") {
+                return WebServer::get_header_settings();
             }
             if (key == "TIME_YEAR") {
                 return String(now.year());
@@ -456,6 +471,65 @@ void WebServer::add_settings_page() {
     });
 }
 
+void WebServer::add_access_point_page() {
+    m_server->on("/access_point", HTTP_GET, [this](AsyncWebServerRequest *request) {
+        request->send(LittleFS, "/www/html/access_point.html", "text/html", false, [](const String &key) -> String {
+            if (key == "HEADER") {
+                return get_header();
+            }
+            if (key == "FOOTER") {
+                return get_footer();
+            }
+            if (key == "HEADER_SETTINGS") {
+                return get_header_settings();
+            }
+            return String();
+        });
+    });
+
+    m_server->on("/access_point_info_post", HTTP_POST, [this](AsyncWebServerRequest *request) {
+        if (m_access_point_setting_callback == nullptr) {
+            request->send(500, "text/plain", "Access point setting callback not set");
+            return;
+        }
+        String ssid = request->getParam("ssid", true)->value();
+        String password = request->getParam("password", true)->value();
+        m_access_point_setting_callback(ssid.c_str(), password.c_str());
+        request->redirect("/access_point");
+    });
+}
+
+void WebServer::add_diagnostics_page() {
+    m_server->on("/diagnostics", HTTP_GET, [this](AsyncWebServerRequest *request) {
+
+        const size_t free_memory = ESP.getFreeHeap();
+        const size_t min_free_memory = ESP.getMinFreeHeap();
+        const size_t max_alloc_memory = ESP.getMaxAllocHeap();
+
+        request->send(LittleFS, "/www/html/diagnostics.html", "text/html", false, [free_memory, min_free_memory, max_alloc_memory](const String &key) -> String {
+            if (key == "HEADER") {
+                return get_header();
+            }
+            if (key == "FOOTER") {
+                return get_footer();
+            }
+            if (key == "HEADER_SETTINGS") {
+                return get_header_settings();
+            }
+            if (key == "FREE_MEMORY") {
+                return String(free_memory);
+            }
+            if (key == "MIN_FREE_MEMORY") {
+                return String(min_free_memory);
+            }
+            if (key == "MAX_ALLOC_MEMORY") {
+                return String(max_alloc_memory);
+            }
+            return String();
+        });
+    });
+}
+
 void WebServer::add_simple_page(const std::string &path) {
     m_server->on(path.c_str(), HTTP_GET, [path](AsyncWebServerRequest *request) {
         request->send(LittleFS, ("/www/html" + path + ".html").c_str(), "text/html", false, [](const String &key) -> String {
@@ -464,6 +538,9 @@ void WebServer::add_simple_page(const std::string &path) {
             }
             if (key == "FOOTER") {
                 return get_footer();
+            }
+            if (key == "HEADER_SETTINGS") {
+                return get_header_settings();
             }
             return String();
         });

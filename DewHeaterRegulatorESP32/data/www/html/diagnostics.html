@@ -1,0 +1,30 @@
+
+%HEADER_SETTINGS%
+    <script>
+        document.getElementById("href_diagnostic").classList.add("active");
+    </script>
+    <center>
+        <h2 class="mb-4">Diagnostics</h2>
+
+        Memory usage statistics:
+
+        <table class="table">
+            <tr>
+                <td>Free Memory:</td>
+                <td id="free_memory">%FREE_MEMORY% bytes</td>
+            </tr>
+            <tr>
+                <td>Minimum Free Memory:</td>
+                <td id="min_free_memory">%MIN_FREE_MEMORY% bytes</td>
+            </tr>
+            <tr>
+                <td>Maximum Allocated Memory:</td>
+                <td id="max_alloc_memory">%MAX_ALLOC_MEMORY% bytes</td>
+            </tr>
+        </table>
+
+    </center>
+</body>
+
+%FOOTER%
+</html>

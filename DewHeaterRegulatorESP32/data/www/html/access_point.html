@@ -1,0 +1,54 @@
+
+%HEADER_SETTINGS%
+    <script>
+        document.getElementById("href_access_point").classList.add("active");
+    </script>
+
+    <script>
+        function validateAndPostPassword() {
+            const password = document.getElementsByName("password")[0].value;
+            const confirmPassword = document.getElementsByName("confirm_password")[0].value;
+            if (password !== confirmPassword) {
+                alert("Passwords do not match!");
+                return;
+            }
+
+            const ssid = document.getElementsByName("ssid")[0].value;
+
+            const formData = new FormData();
+            formData.append("ssid", ssid);
+            formData.append("password", password);
+
+            fetch("/access_point_info_post", {
+                method: "POST",
+                body: formData
+            });
+        };
+
+    </script>
+
+    <center>
+        <h2 class="mb-4">Set Access Point Name And Password</h2>
+            <table>
+                <tr>
+                    <td>SSID:</td>
+                    <td><input type="text" name="ssid"></td>
+                </tr>
+                <tr>
+                    <td>Password:</td>
+                    <td><input type="password" name="password"></td>
+                </tr>
+                <tr>
+                    <td>Confirm Password:</td>
+                    <td><input type="password" name="confirm_password"></td>
+                </tr>
+            </table>
+        <button class="mt-4 btn btn-danger" onclick="validateAndPostPassword();">Set new name and password</button>
+
+
+
+    </center>
+</body>
+
+%FOOTER%
+</html>

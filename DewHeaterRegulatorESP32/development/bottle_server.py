@@ -17,6 +17,10 @@ def get_header():
     with open(DATA_DIR / "html/header.html", encoding="utf-8") as f:
         return f.read()
 
+def get_header_settings():
+    with open(DATA_DIR / "html/header_settings.html", encoding="utf-8") as f:
+        return f.read()
+
 def get_footer():
     with open(DATA_DIR / "html/footer.html", encoding="utf-8") as f:
         return f.read()
@@ -28,6 +32,7 @@ def render_template(filename, variables=None):
     variables = variables or {}
     variables = variables.copy()
     variables["HEADER"] = get_header()
+    variables["HEADER_SETTINGS"] = get_header_settings()
     variables["FOOTER"] = get_footer()
 
     html = (DATA_DIR / filename).read_text(
@@ -92,12 +97,29 @@ def output_control():
 
 @app.get("/settings")
 def settings():
+    return render_template("html/settings.html", {})
+
+
+@app.get("/access_point")
+def access_point():
+    return render_template("html/access_point.html", {})
+
+@app.get("/diagnostics")
+def diagnostics():
+    return render_template("html/diagnostics.html", {
+        "FREE_MEMORY": str("123"),
+        "MIN_FREE_MEMORY": str("456"),
+        "MAX_ALLOC_MEMORY": str("789")
+    })
+
+@app.get("/settings_time")
+def settings_time():
 
     measurement = get_measurement(
         time.monotonic() - START_TIME
     )
 
-    return render_template("html/settings.html", {
+    return render_template("html/settings_time.html", {
         "TIME_YEAR": "2026",
         "TIME_MONTH": "1",
         "TIME_DAY": "1",
@@ -105,6 +127,7 @@ def settings():
         "TIME_MINUTE": "13",
         "TIME_SECOND": "14"
     })
+
 
 @app.route("/set_current_time", method="POST")
 def set_current_time():

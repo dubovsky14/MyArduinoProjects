@@ -339,6 +339,11 @@ void setup()    {
 
     const ExternalStorageInfo external_storage_info = initialize_sd_card();
     web_server.set_external_storage_info(external_storage_info);
+    web_server.set_access_point_setting_callback(
+        [](const std::string &ssid, const std::string &password) {
+            g_network_manager->set_access_point_ssid_and_password(ssid, password);
+        }
+    );
 
     web_server.initialize();
 
