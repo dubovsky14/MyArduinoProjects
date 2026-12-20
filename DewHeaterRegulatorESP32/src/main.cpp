@@ -203,7 +203,7 @@ void check_network_and_reconnect_if_needed(void *parameters)  {
 ExternalStorageInfo initialize_sd_card() {
     ExternalStorageInfo storage_info;
 
-    if(!SD.begin(5, SPI, 1'000'000)){
+    if(!SD.begin()){
         Serial.println("Card Mount Failed");
         return storage_info;
     }
@@ -233,8 +233,38 @@ ExternalStorageInfo initialize_sd_card() {
         Serial.println("Created /logs directory");
     }
 
+    // The problem is that if a file is opened for write, we cannot open it again for read (when serving "download_logs"), so the current log must be stored in a temporary location first
+    if (!SD.exists("/temp_logs")) {
+        SD.mkdir("/temp_logs");
+        Serial.println("Created /temp_logs directory");
+    }
+
+    // firstly let's move all current temp logs into the /logs directory
+    File temp_logs_dir = SD.open("/temp_logs");
+    if (temp_logs_dir) {
+        std::vector<String> temp_log_files;
+        File temp_log_file = temp_logs_dir.openNextFile();
+        while (temp_log_file) {
+            String temp_log_name = temp_log_file.name();
+            temp_log_files.push_back(temp_log_name);
+            temp_log_file = temp_logs_dir.openNextFile();
+        }
+        for (const String &temp_log_name : temp_log_files) {
+            String old_address = "/temp_logs/" + temp_log_name;
+            String new_address = "/logs/" + temp_log_name;
+            const bool rename_result = SD.rename(old_address.c_str(), new_address.c_str());
+            if (!rename_result) {
+                Serial.println("Failed to rename " + old_address + " to " + new_address);
+            }
+            else {
+                Serial.println("Renamed " + old_address + " to " + new_address);
+            }
+        }
+    }
+    temp_logs_dir.close();
+
     uint32_t current_time = rtc.now().unixtime();
-    const std::string log_file_name = "/logs/log_" + std::to_string(current_time) + ".csv";
+    const std::string log_file_name = "/temp_logs/log_" + std::to_string(current_time) + ".csv";
     if (!SD.exists(log_file_name.c_str())) {
 
         g_log_file = std::make_unique<File>(SD.open(log_file_name.c_str(), FILE_WRITE));
