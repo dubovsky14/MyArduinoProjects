@@ -172,6 +172,7 @@ void measurement_task(void *parameters)  {
             std::scoped_lock lock(g_voltage_current_measurement_mutex);
             measurement[2] = g_voltage_current_measurement.get_voltage();
             measurement[3] = g_voltage_current_measurement.get_current();
+            measurement[4] = g_voltage_current_measurement.get_total_charge();
         }
 
         // Thread-safe insertion
@@ -184,12 +185,13 @@ void measurement_task(void *parameters)  {
         snprintf(
             json,
             sizeof(json),
-            "{\"time\":%.3f,\"temperature\":%.3f,\"humidity\":%.3f,\"voltage\":%.3f,\"current\":%.3f}",
+            "{\"time\":%.3f,\"temperature\":%.3f,\"humidity\":%.3f,\"voltage\":%.3f,\"current\":%.3f,\"charge\":%.3f}",
             current_time_ms / 1000.0,
             measurement[0],
             measurement[1],
             measurement[2],
-            measurement[3]
+            measurement[3],
+            measurement[4]
         );
 
         events.send(json, "measurement");
@@ -202,7 +204,7 @@ void measurement_task(void *parameters)  {
         if (g_external_storage_info.connected) {
             File log_file = SD.open(g_external_storage_info.current_log_address.c_str(), FILE_APPEND);
             if (log_file) {
-                log_file.printf("%.3f,%.3f,%.3f,%.3f,%.3f\n", current_time_ms / 1000.0, measurement[0], measurement[1], measurement[2], measurement[3]);
+                log_file.printf("%.3f,%.3f,%.3f,%.3f,%.3f,%.3f\n", current_time_ms / 1000.0, measurement[0], measurement[1], measurement[2], measurement[3], measurement[4]);
                 log_file.flush();
                 log_file.close();
                 Serial.println("Logged measurement to file");
@@ -305,7 +307,7 @@ ExternalStorageInfo initialize_sd_card() {
         if (log_file) {
             log_file.print("#Boot_time: ");
             log_file.println(boot_time.timestamp());
-            log_file.println("time_s,temperature,humidity");
+            log_file.println("time_s,temperature,humidity,voltage,current,charge");
         }
     }
 

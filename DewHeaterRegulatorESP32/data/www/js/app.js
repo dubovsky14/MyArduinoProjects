@@ -47,6 +47,10 @@ const currentPlot = createPlot(
     "currentPlot", "Current", "A", "red", current
 );
 
+const chargePlot = createPlot(
+    "chargePlot", "Total Charge", "Ah", "purple", charge
+);
+
 const temperaturePlot = createPlot(
     "temperaturePlot", "Temperature", "°C", "orange", temperature
 );
@@ -68,6 +72,7 @@ events.addEventListener("measurement", event => {
         humidity.length = 0;
         voltage.length = 0;
         current.length = 0;
+        charge.length = 0;
     }
 
     date_time_array.push(convertTimeFromBootToDateTime(data.time));
@@ -75,6 +80,7 @@ events.addEventListener("measurement", event => {
     humidity.push(data.humidity);
     voltage.push(data.voltage);
     current.push(data.current);
+    charge.push(data.charge);
 
     if (date_time_array.length > maxPoints) {
         date_time_array.shift();
@@ -82,10 +88,12 @@ events.addEventListener("measurement", event => {
         humidity.shift();
         voltage.shift();
         current.shift();
+        charge.shift();
     }
 
     temperaturePlot.setData([date_time_array, temperature]);
     humidityPlot.setData([date_time_array, humidity]);
     voltagePlot.setData([date_time_array, voltage]);
     currentPlot.setData([date_time_array, current]);
+    chargePlot.setData([date_time_array, charge]);
 });

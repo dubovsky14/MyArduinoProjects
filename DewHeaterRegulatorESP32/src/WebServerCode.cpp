@@ -84,8 +84,6 @@ void WebServer::add_index_page() {
     m_server->on("/", HTTP_GET,
         [this](AsyncWebServerRequest *request) {
             std::shared_ptr<TimeSeriesFrozenBuffer<float, MEASUREMENT_CHANNELS>> frozen_buffer = std::make_shared<TimeSeriesFrozenBuffer<float, MEASUREMENT_CHANNELS>>(m_measurements_buffer->get_frozen());
-            DateTime boot_time = *m_boot_time;
-
             request->send(
                 LittleFS,
                 "/www/html/index.html",
@@ -161,6 +159,17 @@ void WebServer::add_index_page() {
                         }
                         current_string += "]";
                         return current_string;
+                    }
+                    if (key == "CHARGE") {
+                        String charge_string = "[";
+                        for (size_t i = 0; i < current_size; ++i) {
+                            if (i > 0) {
+                                charge_string += ",";
+                            }
+                            charge_string += String(buffer.get_data_at_index(i)[4]);
+                        }
+                        charge_string += "]";
+                        return charge_string;
                     }
                     return String();
                 }

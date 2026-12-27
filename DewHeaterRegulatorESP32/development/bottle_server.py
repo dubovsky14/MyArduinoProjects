@@ -79,6 +79,7 @@ def index():
         "HUMIDITY": str(timeseries_humidity),
         "VOLTAGE": str(timeseries_voltage),
         "CURRENT": str(timeseries_current),
+        "CHARGE": str([1.0 + 0.1 * math.sin(t / 15) for t in timeseries_time]),
         "BOOT_TIME_UNIX": "1797452554",
     })
 

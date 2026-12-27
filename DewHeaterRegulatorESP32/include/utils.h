@@ -7,7 +7,7 @@
 
 #define N_OUTPUTS 3
 #define BUFFER_SIZE 600
-#define MEASUREMENT_CHANNELS 4 // temperature, humidity, voltage, current
+#define MEASUREMENT_CHANNELS 5 // temperature, humidity, voltage, current, charge
 
 #define OLED_WIDTH 128
 #define OLED_HEIGHT 64
