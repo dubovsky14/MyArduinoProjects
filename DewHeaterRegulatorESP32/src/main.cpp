@@ -9,12 +9,14 @@
 #include <RTClib.h>
 #include "SD.h"
 #include "SPI.h"
+#include "ADS1X15.h"
 
 #include "TimeSeriesBuffer.h"
 #include "Measurement.h"
 #include "WifiConnectionsManager.h"
 #include "WebServerCode.h"
 #include "ExternalStorageInfo.h"
+#include "VoltageCurrentMeasurement.h"
 
 #include "utils.h"
 
@@ -27,7 +29,7 @@
 #include <mutex>
 
 
-TimeSeriesBuffer<float, MEASUREMENT_CHANNELS> measurement_buffer(BUFFER_SIZE); // 2 channels: temperature and humidity
+TimeSeriesBuffer<float, MEASUREMENT_CHANNELS> measurement_buffer(BUFFER_SIZE);
 
 AsyncWebServer server(80);
 AsyncEventSource events("/events");
@@ -57,9 +59,21 @@ int32_t g_last_change_time = 0;
 const int32_t g_max_output = 100;
 
 bool little_fs_initialized = false;
+ExternalStorageInfo g_external_storage_info;
 
 Adafruit_SSD1306 g_display(OLED_WIDTH, OLED_HEIGHT);
 std::unique_ptr<WifiConnectionsManager> g_network_manager = nullptr;
+
+
+
+const int32_t g_voltage_pin = 3;    // on ADS1115
+const int32_t g_current_pin = 1;    // on ADS1115
+const float g_voltage_const = 11;   // voltage divider ratio 1k and 10k resistors
+const float g_current_const = -44;  // we measure voltage on 0.25R resistor with the divider 1k and 10k resistors
+
+ADS1115 g_ads1115 = ADS1115(0x48);
+VoltageCurrentMeasurement g_voltage_current_measurement(&g_ads1115, g_voltage_pin, g_current_pin, g_voltage_const, g_current_const);
+std::mutex g_voltage_current_measurement_mutex;
 
 void switch_output_pin() {
     g_current_output_pin = (g_current_output_pin + 1) % (g_output_voltage_pins_size+2);
@@ -121,10 +135,12 @@ void update_leds() {
             return;
         }
 
+        std::scoped_lock lock(g_voltage_current_measurement_mutex);
         std::vector<std::string> messages   =   {
-                std::to_string(measurement[0]).substr(0,5) + " C",
-                std::to_string(measurement[1]).substr(0,5) + " %",
-                get_time_string(millis()),
+                VoltageCurrentMeasurement::get_message(g_voltage_current_measurement.get_voltage(), "V"),
+                VoltageCurrentMeasurement::get_message(g_voltage_current_measurement.get_current(), "A"),
+                VoltageCurrentMeasurement::get_message(g_voltage_current_measurement.get_total_charge(), "Ah"),
+                get_time_string(millis())
         };
         print_messages_to_display(&g_display, messages, 2);
     }
@@ -144,7 +160,6 @@ void measurement_task(void *parameters)  {
     TickType_t lastWakeTime = xTaskGetTickCount();
 
     const TickType_t period = pdMS_TO_TICKS(g_measurement_interval_ms);
-
     while (true) {
         sensors_event_t humidity, temp;
         aht.getEvent(&humidity, &temp);
@@ -153,6 +168,11 @@ void measurement_task(void *parameters)  {
         std::array<float, MEASUREMENT_CHANNELS> measurement;
         measurement[0] = temp.temperature;
         measurement[1] = humidity.relative_humidity;
+        {
+            std::scoped_lock lock(g_voltage_current_measurement_mutex);
+            measurement[2] = g_voltage_current_measurement.get_voltage();
+            measurement[3] = g_voltage_current_measurement.get_current();
+        }
 
         // Thread-safe insertion
         measurement_buffer.push(measurement, millis());
@@ -164,21 +184,29 @@ void measurement_task(void *parameters)  {
         snprintf(
             json,
             sizeof(json),
-            "{\"time\":%.3f,\"temperature\":%.3f,\"humidity\":%.3f}",
+            "{\"time\":%.3f,\"temperature\":%.3f,\"humidity\":%.3f,\"voltage\":%.3f,\"current\":%.3f}",
             current_time_ms / 1000.0,
             measurement[0],
-            measurement[1]
+            measurement[1],
+            measurement[2],
+            measurement[3]
         );
 
         events.send(json, "measurement");
         Serial.println(json);
+        Serial.print("RTC lost power: ");
+        Serial.println(rtc.lostPower());
 
         vTaskDelayUntil(&lastWakeTime, period);
 
-        if (g_log_file && *g_log_file) {
-            g_log_file->printf("%.3f,%.3f,%.3f\n", current_time_ms / 1000.0, measurement[0], measurement[1]);
-            g_log_file->flush();
-            Serial.println("Logged measurement to file");
+        if (g_external_storage_info.connected) {
+            File log_file = SD.open(g_external_storage_info.current_log_address.c_str(), FILE_APPEND);
+            if (log_file) {
+                log_file.printf("%.3f,%.3f,%.3f,%.3f,%.3f\n", current_time_ms / 1000.0, measurement[0], measurement[1], measurement[2], measurement[3]);
+                log_file.flush();
+                log_file.close();
+                Serial.println("Logged measurement to file");
+            }
         }
     }
 }
@@ -267,25 +295,23 @@ ExternalStorageInfo initialize_sd_card() {
     const std::string log_file_name = "/temp_logs/log_" + std::to_string(current_time) + ".csv";
     if (!SD.exists(log_file_name.c_str())) {
 
-        g_log_file = std::make_unique<File>(SD.open(log_file_name.c_str(), FILE_WRITE));
-        if (*g_log_file) {
+        File log_file = SD.open(log_file_name.c_str(), FILE_WRITE);
+        if (log_file) {
             Serial.println(("Log file created: " + log_file_name).c_str());
         }
         else {
             Serial.println("Failed to create log file");
         }
-        if (g_log_file && *g_log_file) {
-            g_log_file->print("#Boot_time: ");
-            g_log_file->println(boot_time.timestamp());
-            g_log_file->println("time_s,temperature,humidity");
-
+        if (log_file) {
+            log_file.print("#Boot_time: ");
+            log_file.println(boot_time.timestamp());
+            log_file.println("time_s,temperature,humidity");
         }
     }
 
     storage_info.connected = true;
     storage_info.card_size = cardSize;
     storage_info.current_log_address = log_file_name;
-    storage_info.log_file = &g_log_file;
 
     return storage_info;
 }
@@ -312,10 +338,19 @@ void setup()    {
         Serial.flush();
         while (1) delay(10);
     }
-    if (rtc.lostPower()) {
-        Serial.println("RTC lost power, setting time to compile time");
-        rtc.adjust(DateTime(F(__DATE__), F(__TIME__)));
+
+    g_ads1115.begin();
+    g_voltage_current_measurement.set_noise_level(0.005, 0.005);
+    g_voltage_current_measurement.set_average_time(1'000);
+
+    for (int i = 0; i < 5; ++i) {
+        g_voltage_current_measurement.measure();
+        delay(210);
     }
+
+    // for some reason rtc.lostPower() keeps returning true even when the RTC has valid time, so we ignore it.
+    // I suspect it accounts for the lost of the main power supply, even if battery is still present.
+
     boot_time = get_boot_time(&rtc);
 
     g_network_manager = std::make_unique<WifiConnectionsManager>(
@@ -337,8 +372,8 @@ void setup()    {
     Serial.print("Current IP address: ");
     Serial.println(current_ip_address.c_str());
 
-    const ExternalStorageInfo external_storage_info = initialize_sd_card();
-    web_server.set_external_storage_info(external_storage_info);
+    g_external_storage_info = initialize_sd_card();
+    web_server.set_external_storage_info(g_external_storage_info);
     web_server.set_access_point_setting_callback(
         [](const std::string &ssid, const std::string &password) {
             g_network_manager->set_access_point_ssid_and_password(ssid, password);
@@ -425,5 +460,10 @@ void loop()     {
     process_button_signal(g_button_voltage_increase_index, increase_output_voltage);
     process_button_signal(g_button_voltage_decrease_index, decrease_output_voltage);
 
-    delay(200);
+    {
+        std::scoped_lock lock(g_voltage_current_measurement_mutex);
+        g_voltage_current_measurement.measure();
+    }
+
+    delay(100);
 }

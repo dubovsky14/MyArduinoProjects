@@ -2,6 +2,8 @@
 #include <LittleFS.h>
 #include <SD.h>
 
+#include <algorithm>
+
 #include "WebServerCode.h"
 
 void WebServer::initialize() {
@@ -26,6 +28,7 @@ void WebServer::initialize() {
         return;
     }
 
+    m_server->serveStatic("/favicon.ico", LittleFS, "/www/images/favicon.ico");
     m_server->serveStatic("/www/", LittleFS, "/www/");
     m_server->serveStatic("/network_config.txt", LittleFS, "/network_config.txt");
 
@@ -136,6 +139,28 @@ void WebServer::add_index_page() {
                         }
                         humidity_string += "]";
                         return humidity_string;
+                    }
+                    if (key == "VOLTAGE") {
+                        String voltage_string = "[";
+                        for (size_t i = 0; i < current_size; ++i) {
+                            if (i > 0) {
+                                voltage_string += ",";
+                            }
+                            voltage_string += String(buffer.get_data_at_index(i)[2]);
+                        }
+                        voltage_string += "]";
+                        return voltage_string;
+                    }
+                    if (key == "CURRENT") {
+                        String current_string = "[";
+                        for (size_t i = 0; i < current_size; ++i) {
+                            if (i > 0) {
+                                current_string += ",";
+                            }
+                            current_string += String(buffer.get_data_at_index(i)[3]);
+                        }
+                        current_string += "]";
+                        return current_string;
                     }
                     return String();
                 }
@@ -332,9 +357,13 @@ void WebServer::add_download_logs_page() {
     }
 
     m_server->on("/download_logs", HTTP_GET, [this](AsyncWebServerRequest *request) {
-        std::vector<std::string>    logs_addresses;
-        std::vector<long>           logs_unix_times;
-        std::vector<uint64_t>       logs_sizes;
+        struct LogEntry {
+            std::string address;
+            long unix_time;
+            uint64_t size;
+        };
+
+        std::vector<LogEntry> logs;
 
         Serial.println("Adding download logs page");
 
@@ -356,23 +385,25 @@ void WebServer::add_download_logs_page() {
             }
             else {
                 const std::string log_address = file.name();
-                logs_addresses.push_back(log_address);
 
                 // extract the unix time from the log file name
                 size_t start_pos = log_address.find("log_") + 4;
                 size_t end_pos = log_address.find(".csv");
                 if (start_pos != std::string::npos && end_pos != std::string::npos && end_pos > start_pos) {
                     std::string unix_time_str = log_address.substr(start_pos, end_pos - start_pos);
-                    logs_unix_times.push_back(std::stol(unix_time_str));
+                    logs.push_back({log_address, std::stol(unix_time_str), file.size()});
                 }
 
-                logs_sizes.push_back(file.size());
             }
             file = root.openNextFile();
         }
 
+        std::sort(logs.begin(), logs.end(), [](const LogEntry &a, const LogEntry &b) {
+            return a.unix_time < b.unix_time;
+        });
+
         Serial.println("Sending download logs page");
-        request->send(LittleFS, "/www/html/download_logs.html", "text/html", false, [logs_addresses, logs_unix_times, logs_sizes](const String &key) -> String {
+        request->send(LittleFS, "/www/html/download_logs.html", "text/html", false, [logs](const String &key) -> String {
             if (key == "HEADER") {
                 return get_header();
             }
@@ -381,25 +412,25 @@ void WebServer::add_download_logs_page() {
             }
             if (key == "LOGS_ADDRESSES") {
                 String result;
-                for (size_t i = 0; i < logs_addresses.size(); ++i) {
+                for (size_t i = 0; i < logs.size(); ++i) {
                     if (i > 0) result += ",";
-                    result += "\"" + String(logs_addresses[i].c_str()) + "\"";
+                    result += "\"" + String(logs[i].address.c_str()) + "\"";
                 }
                 return result;
             }
             if (key == "LOGS_UNIX_TIMES") {
                 String result;
-                for (size_t i = 0; i < logs_unix_times.size(); ++i) {
+                for (size_t i = 0; i < logs.size(); ++i) {
                     if (i > 0) result += ",";
-                    result += String(logs_unix_times[i]);
+                    result += String(logs[i].unix_time);
                 }
                 return result;
             }
             if (key == "LOGS_SIZES")    {
                 String result;
-                for (size_t i = 0; i < logs_sizes.size(); ++i)  {
+                for (size_t i = 0; i < logs.size(); ++i)  {
                     if (i > 0) result += ",";
-                    result += String(logs_sizes[i]);
+                    result += String(logs[i].size);
                 }
                 return result;
             }

@@ -70,11 +70,15 @@ def index():
     timeseries_time = [float(x + 0.01) for x in range(n_points)]
     timeseries_temperature = [math.sin(t / 20) for t in timeseries_time]
     timeseries_humidity = [math.cos(t / 10) for t in timeseries_time]
+    timeseries_voltage = [12.0 + 0.5 * math.sin(t / 20) for t in timeseries_time]
+    timeseries_current = [1.0 + 0.3 * math.cos(t / 10) for t in timeseries_time]
 
     return render_template("html/index.html", {
         "TIME": str(timeseries_time),
         "TEMPERATURE": str(timeseries_temperature),
         "HUMIDITY": str(timeseries_humidity),
+        "VOLTAGE": str(timeseries_voltage),
+        "CURRENT": str(timeseries_current),
         "BOOT_TIME_UNIX": "1797452554",
     })
 

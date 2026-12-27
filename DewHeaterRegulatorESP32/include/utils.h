@@ -6,8 +6,8 @@
 #include <RTClib.h>
 
 #define N_OUTPUTS 3
-#define BUFFER_SIZE 1000
-#define MEASUREMENT_CHANNELS 2
+#define BUFFER_SIZE 600
+#define MEASUREMENT_CHANNELS 4 // temperature, humidity, voltage, current
 
 #define OLED_WIDTH 128
 #define OLED_HEIGHT 64

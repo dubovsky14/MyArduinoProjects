@@ -152,8 +152,8 @@ void WifiConnectionsManager::reorder_networks(const std::vector<std::string>& ss
 void WifiConnectionsManager::initialize_connection() {
     std::vector<std::string> available_ssids;
     WiFi.mode(WIFI_STA);
-    WiFi.scanNetworks();
-    for (int i = 0; i < WiFi.scanNetworks(); ++i) {
+    const int n_wifi = WiFi.scanNetworks();
+    for (int i = 0; i < n_wifi; ++i) {
         available_ssids.push_back(WiFi.SSID(i).c_str());
         Serial.println(("Found network: " + available_ssids.back()).c_str());
     }

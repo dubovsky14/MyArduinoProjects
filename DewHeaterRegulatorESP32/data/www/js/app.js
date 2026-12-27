@@ -39,12 +39,20 @@ function createPlot(element, label, unit, color, values) {
     );
 }
 
+const voltagePlot = createPlot(
+    "voltagePlot", "Voltage", "V", "blue", voltage
+);
+
+const currentPlot = createPlot(
+    "currentPlot", "Current", "A", "red", current
+);
+
 const temperaturePlot = createPlot(
-    "temperaturePlot", "Temperature", "°C", "blue", temperature
+    "temperaturePlot", "Temperature", "°C", "orange", temperature
 );
 
 const humidityPlot = createPlot(
-    "humidityPlot", "Humidity", "%", "red", humidity
+    "humidityPlot", "Humidity", "%", "green", humidity
 );
 
 const events = new EventSource("/events");
@@ -58,18 +66,26 @@ events.addEventListener("measurement", event => {
         date_time_array.length = 0;
         temperature.length = 0;
         humidity.length = 0;
+        voltage.length = 0;
+        current.length = 0;
     }
 
     date_time_array.push(convertTimeFromBootToDateTime(data.time));
     temperature.push(data.temperature);
     humidity.push(data.humidity);
+    voltage.push(data.voltage);
+    current.push(data.current);
 
     if (date_time_array.length > maxPoints) {
         date_time_array.shift();
         temperature.shift();
         humidity.shift();
+        voltage.shift();
+        current.shift();
     }
 
     temperaturePlot.setData([date_time_array, temperature]);
     humidityPlot.setData([date_time_array, humidity]);
+    voltagePlot.setData([date_time_array, voltage]);
+    currentPlot.setData([date_time_array, current]);
 });
