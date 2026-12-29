@@ -21,9 +21,9 @@
 const int32_t g_button_output_switch_index     = 26;
 const int32_t g_button_voltage_increase_index  = 15;
 const int32_t g_button_voltage_decrease_index  = 14;
-const int32_t g_output_leds_indices[]   = {0,1,2};
+const int32_t g_output_leds_indices[]   = {0,1,2}; // {2,1,0} on the old regulator, {0,1,2} on the new one
 const int32_t g_output_leds_indices_size = sizeof(g_output_leds_indices)/sizeof(g_output_leds_indices[0]);
-const int32_t g_output_voltage_pins[]   = {9,11,13};
+const int32_t g_output_voltage_pins[]   = {9,11,13}; // {6,7,8} on the old regulator, {9, 11, 13 on the new one}
 const int32_t g_output_voltage_pins_size = sizeof(g_output_voltage_pins)/sizeof(g_output_voltage_pins[0]);
 const int32_t g_max_voltage             = 100;
 const int32_t g_min_pulse_width = 50;
@@ -33,7 +33,7 @@ const int32_t g_voltage_pin = 3;    // on ADS1115
 const int32_t g_current_pin = 1;    // on ADS1115
 const float g_voltage_const = 7.6;
 const float g_current_const = -43;
-
+const float g_resistance_for_current_measurement = 0.25;
 int32_t g_output_voltages[]             = {0,0,0};
 
 int32_t g_current_output_pin = 0;   // 3 = show current, voltage and total charge
@@ -43,7 +43,7 @@ ADS1115 g_ads1115 = ADS1115(0x48);
 
 Adafruit_SSD1306 g_display(OLED_WIDTH, OLED_HEIGHT);
 
-VoltageCurrentMeasurement g_voltage_current_measurement(&g_ads1115, g_voltage_pin, g_current_pin, g_voltage_const, g_current_const);
+VoltageCurrentMeasurement g_voltage_current_measurement(&g_ads1115, g_voltage_pin, g_current_pin, g_voltage_const, g_current_const, g_resistance_for_current_measurement);
 
 
 using namespace std;

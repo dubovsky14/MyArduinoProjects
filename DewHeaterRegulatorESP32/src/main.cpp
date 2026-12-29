@@ -70,9 +70,10 @@ const int32_t g_voltage_pin = 3;    // on ADS1115
 const int32_t g_current_pin = 1;    // on ADS1115
 const float g_voltage_const = 11;   // voltage divider ratio 1k and 10k resistors
 const float g_current_const = -44;  // we measure voltage on 0.25R resistor with the divider 1k and 10k resistors
+const float g_resistance_for_current_measurement = 0.25;
 
 ADS1115 g_ads1115 = ADS1115(0x48);
-VoltageCurrentMeasurement g_voltage_current_measurement(&g_ads1115, g_voltage_pin, g_current_pin, g_voltage_const, g_current_const);
+VoltageCurrentMeasurement g_voltage_current_measurement(&g_ads1115, g_voltage_pin, g_current_pin, g_voltage_const, g_current_const, g_resistance_for_current_measurement);
 std::mutex g_voltage_current_measurement_mutex;
 
 void switch_output_pin() {
