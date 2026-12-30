@@ -93,9 +93,10 @@
 		(at 111.5 61 90)
 		(descr "TO-252/DPAK SMD package, http://www.infineon.com/cms/en/product/packages/PG-TO252/PG-TO252-3-1/")
 		(tags "DPAK TO-252 DPAK-3 TO-252-3 SOT-428")
-		(property "Reference" "IPD040N03L-G"
+		(property "Reference" "Q2"
 			(at 0 -4.5 90)
 			(layer "F.SilkS")
+			(hide yes)
 			(uuid "2ebbb397-f3eb-4010-aa48-210e276ec76b")
 			(effects
 				(font
@@ -105,8 +106,8 @@
 			)
 		)
 		(property "Value" "IPD040N03L-G"
-			(at 0 4.5 90)
-			(layer "F.Fab")
+			(at 0.04 -4.82 90)
+			(layer "F.SilkS")
 			(uuid "e9bb315a-e8f3-49c9-917d-5262813673d8")
 			(effects
 				(font
@@ -414,9 +415,9 @@
 		(at 93.98 157.48)
 		(descr "Resistor, Axial_DIN0204 series, Axial, Horizontal, pin pitch=7.62mm, 0.167W, length*diameter=3.6*1.6mm^2, http://cdn-reichelt.de/documents/datenblatt/B400/1_4W%23YAG.pdf")
 		(tags "Resistor Axial_DIN0204 series Axial Horizontal pin pitch 7.62mm 0.167W length 3.6mm diameter 1.6mm")
-		(property "Reference" "1k, 0.1%"
+		(property "Reference" "R2"
 			(at 3.81 -1.92 0)
-			(layer "F.SilkS")
+			(layer "F.Fab")
 			(uuid "701c45c3-93ae-4740-9042-110b255c5a42")
 			(effects
 				(font
@@ -425,10 +426,9 @@
 				)
 			)
 		)
-		(property "Value" "1k"
+		(property "Value" "1k, 0.1%"
 			(at 3.81 1.92 0)
-			(layer "F.Fab")
-			(hide yes)
+			(layer "F.SilkS")
 			(uuid "147c266e-79c8-4713-a553-836f3be9b763")
 			(effects
 				(font
@@ -619,8 +619,8 @@
 			)
 		)
 		(property "Value" "0.25 R"
-			(at 10.16 4.12 0)
-			(layer "F.Fab")
+			(at 10.16 0 0)
+			(layer "F.SilkS")
 			(uuid "68ed3ab6-a864-4639-be47-e76848967ee8")
 			(effects
 				(font
@@ -748,17 +748,6 @@
 			(layer "F.Fab")
 			(uuid "90ffb795-4310-40f9-8720-6f711a070c1c")
 		)
-		(fp_text user "${REFERENCE}"
-			(at 10.16 0 0)
-			(layer "F.Fab")
-			(uuid "4e2c8c76-b75a-4b4b-bc4b-d3422d713ad0")
-			(effects
-				(font
-					(size 1 1)
-					(thickness 0.15)
-				)
-			)
-		)
 		(pad "1" thru_hole circle
 			(at 0 0)
 			(size 2.4 2.4)
@@ -800,7 +789,7 @@
 		(tags "Through hole pin header THT 1x10 2.54mm single row")
 		(property "Reference" "J6"
 			(at 0 -2.38 0)
-			(layer "F.SilkS")
+			(layer "F.Fab")
 			(uuid "f82f7e0f-0362-47a5-8363-a89579087301")
 			(effects
 				(font
@@ -809,7 +798,7 @@
 				)
 			)
 		)
-		(property "Value" "Conn_01x10_Pin"
+		(property "Value" "Connection to upper board"
 			(at 5.08 12.7 90)
 			(layer "F.SilkS")
 			(uuid "1e03d53a-fc62-4661-83f4-afdefaba6211")
@@ -1126,7 +1115,7 @@
 				)
 			)
 		)
-		(property "Value" "ADS 1115"
+		(property "Value" "ZC261500"
 			(at -1.27 -6.0325 0)
 			(layer "F.SilkS")
 			(uuid "4ab779b5-9176-41fb-bda0-1c346f8c99f4")
@@ -1655,8 +1644,8 @@
 			)
 		)
 		(property "Value" "0.25 R"
-			(at 10.16 4.12 0)
-			(layer "F.Fab")
+			(at 10.16 0 0)
+			(layer "F.SilkS")
 			(uuid "cbb1e95c-bab9-4756-a456-de5632ffa52f")
 			(effects
 				(font
@@ -1784,17 +1773,6 @@
 			(layer "F.Fab")
 			(uuid "e705945a-6a64-40cc-9c6d-a505a6ea957a")
 		)
-		(fp_text user "${REFERENCE}"
-			(at 10.16 0 0)
-			(layer "F.Fab")
-			(uuid "a7e9b5c2-be45-44ef-8bfc-fa2ef57cf1bb")
-			(effects
-				(font
-					(size 1 1)
-					(thickness 0.15)
-				)
-			)
-		)
 		(pad "1" thru_hole circle
 			(at 0 0)
 			(size 2.4 2.4)
@@ -1845,7 +1823,7 @@
 				)
 			)
 		)
-		(property "Value" "RTC"
+		(property "Value" "RTC-DS3231-AT24C32"
 			(at -7.62 0 0)
 			(unlocked yes)
 			(layer "F.SilkS")
@@ -2058,9 +2036,10 @@
 		(at 88.9 157.48 180)
 		(descr "Resistor, Axial_DIN0204 series, Axial, Horizontal, pin pitch=7.62mm, 0.167W, length*diameter=3.6*1.6mm^2, http://cdn-reichelt.de/documents/datenblatt/B400/1_4W%23YAG.pdf")
 		(tags "Resistor Axial_DIN0204 series Axial Horizontal pin pitch 7.62mm 0.167W length 3.6mm diameter 1.6mm")
-		(property "Reference" "10k, 0.1%"
+		(property "Reference" "R1"
 			(at 2.54 2.54 0)
-			(layer "F.SilkS")
+			(layer "F.Fab")
+			(hide yes)
 			(uuid "5eacc8c8-f881-4ddc-a828-a3083346e212")
 			(effects
 				(font
@@ -2069,10 +2048,9 @@
 				)
 			)
 		)
-		(property "Value" "10k"
-			(at 3.81 1.92 0)
-			(layer "F.Fab")
-			(hide yes)
+		(property "Value" "10k, 0.1%"
+			(at 5.08 -2.54 0)
+			(layer "F.SilkS")
 			(uuid "753492f1-6d54-46a3-94b6-ea1f4fe6b2fe")
 			(effects
 				(font
@@ -2250,9 +2228,9 @@
 		(at 109.22 71.12 -90)
 		(descr "Resistor, Axial_DIN0204 series, Axial, Horizontal, pin pitch=7.62mm, 0.167W, length*diameter=3.6*1.6mm^2, http://cdn-reichelt.de/documents/datenblatt/B400/1_4W%23YAG.pdf")
 		(tags "Resistor Axial_DIN0204 series Axial Horizontal pin pitch 7.62mm 0.167W length 3.6mm diameter 1.6mm")
-		(property "Reference" "1k"
+		(property "Reference" "R10"
 			(at 3.81 -1.92 90)
-			(layer "F.SilkS")
+			(layer "F.Fab")
 			(uuid "5e5a549c-1810-4350-9002-caaf73ed6c49")
 			(effects
 				(font
@@ -2263,7 +2241,7 @@
 		)
 		(property "Value" "1k"
 			(at 3.81 1.92 90)
-			(layer "F.Fab")
+			(layer "F.SilkS")
 			(uuid "119cc036-680e-49e4-8fee-07fdb9b31ad9")
 			(effects
 				(font
@@ -2443,7 +2421,7 @@
 		(tags "Resistor Axial_DIN0617 series Axial Horizontal pin pitch 20.32mm 2W length 17mm diameter 6mm")
 		(property "Reference" "R4"
 			(at 10.16 -4.12 0)
-			(layer "F.SilkS")
+			(layer "F.Fab")
 			(hide yes)
 			(uuid "a12c4fbe-c51d-47a6-b395-38e8081c3653")
 			(effects
@@ -2454,8 +2432,8 @@
 			)
 		)
 		(property "Value" "0.25 R"
-			(at 10.16 4.12 0)
-			(layer "F.Fab")
+			(at 10.16 0 0)
+			(layer "F.SilkS")
 			(uuid "ecd4d502-eda0-4da2-b7b0-e65cef438a98")
 			(effects
 				(font
@@ -2582,17 +2560,6 @@
 			(fill no)
 			(layer "F.Fab")
 			(uuid "9129117c-1824-4f60-811c-f03da039aa7b")
-		)
-		(fp_text user "${REFERENCE}"
-			(at 10.16 0 0)
-			(layer "F.Fab")
-			(uuid "a8e3cd86-68e3-43d4-bad0-cc71d9170562")
-			(effects
-				(font
-					(size 1 1)
-					(thickness 0.15)
-				)
-			)
 		)
 		(pad "1" thru_hole circle
 			(at 0 0)
@@ -2765,9 +2732,10 @@
 		(at 93.72 61 90)
 		(descr "TO-252/DPAK SMD package, http://www.infineon.com/cms/en/product/packages/PG-TO252/PG-TO252-3-1/")
 		(tags "DPAK TO-252 DPAK-3 TO-252-3 SOT-428")
-		(property "Reference" "IPD040N03L-G"
+		(property "Reference" "Q1"
 			(at 0.04 -4.82 90)
-			(layer "F.SilkS")
+			(layer "F.Fab")
+			(hide yes)
 			(uuid "5704c9a7-f050-4904-b7e9-776fdbdf31e8")
 			(effects
 				(font
@@ -2777,8 +2745,8 @@
 			)
 		)
 		(property "Value" "IPD040N03L-G"
-			(at 0 4.5 90)
-			(layer "F.Fab")
+			(at 0.04 -4.82 90)
+			(layer "F.SilkS")
 			(uuid "30da7f95-f701-49ab-a489-49e1ba5885ce")
 			(effects
 				(font
@@ -3218,9 +3186,10 @@
 		(at 111.76 40.64)
 		(descr "Mounting Hole 4.3mm, M4, generated by kicad-footprint-generator mountinghole.py")
 		(tags "mountinghole M4 ISO14580")
-		(property "Reference" "Out #2"
+		(property "Reference" "H2"
 			(at 0 -5.08 0)
-			(layer "F.SilkS")
+			(layer "F.Fab")
+			(hide yes)
 			(uuid "c0cca8d4-b00b-4272-aa2d-6321c2e7c6c7")
 			(effects
 				(font
@@ -3230,9 +3199,8 @@
 			)
 		)
 		(property "Value" "Out #2"
-			(at 0 4.45 0)
-			(layer "F.Fab")
-			(hide yes)
+			(at 0 -5.08 0)
+			(layer "F.SilkS")
 			(uuid "465833dd-2dc5-43cf-8a55-cd065d8c2c60")
 			(effects
 				(font
@@ -3326,9 +3294,10 @@
 		(at 93.98 40.64)
 		(descr "Mounting Hole 4.3mm, M4, generated by kicad-footprint-generator mountinghole.py")
 		(tags "mountinghole M4 ISO14580")
-		(property "Reference" "Out #1"
+		(property "Reference" "H1"
 			(at 0 -5.08 0)
-			(layer "F.SilkS")
+			(layer "F.Fab")
+			(hide yes)
 			(uuid "392b0da3-1761-40ec-8f3d-6932cabda466")
 			(effects
 				(font
@@ -3338,9 +3307,8 @@
 			)
 		)
 		(property "Value" "Out #1"
-			(at 0 4.45 0)
-			(layer "F.Fab")
-			(hide yes)
+			(at 0 -5.08 0)
+			(layer "F.SilkS")
 			(uuid "f2994afb-7c7a-4179-9228-bfdb8e0d3ca8")
 			(effects
 				(font
@@ -3436,7 +3404,7 @@
 		(tags "78sr3.3 78sr5 78sr9 78sr12 78srXX")
 		(property "Reference" "U2"
 			(at 0 -2.54 90)
-			(layer "F.SilkS")
+			(layer "F.Fab")
 			(uuid "e861ca56-15e3-4973-b9e3-c0cb5b9f274d")
 			(effects
 				(font
@@ -3445,7 +3413,7 @@
 				)
 			)
 		)
-		(property "Value" "12 V -> 5V"
+		(property "Value" "12V -> 5V"
 			(at 5.08 7.62 180)
 			(layer "F.SilkS")
 			(uuid "7e958269-e6df-4220-a101-807496efd746")
@@ -3679,7 +3647,7 @@
 		(tags "Through hole pin header THT 1x04 2.54mm single row")
 		(property "Reference" "J7"
 			(at 0 -2.38 0)
-			(layer "F.SilkS")
+			(layer "F.Fab")
 			(uuid "acc8e5dd-35dc-445a-9314-a726725f460f")
 			(effects
 				(font
@@ -3941,9 +3909,9 @@
 		(at 91.44 71.12 -90)
 		(descr "Resistor, Axial_DIN0204 series, Axial, Horizontal, pin pitch=7.62mm, 0.167W, length*diameter=3.6*1.6mm^2, http://cdn-reichelt.de/documents/datenblatt/B400/1_4W%23YAG.pdf")
 		(tags "Resistor Axial_DIN0204 series Axial Horizontal pin pitch 7.62mm 0.167W length 3.6mm diameter 1.6mm")
-		(property "Reference" "1k"
+		(property "Reference" "R9"
 			(at 3.81 -1.92 90)
-			(layer "F.SilkS")
+			(layer "F.Fab")
 			(uuid "264602e9-122c-4624-b877-f18a6eb22afe")
 			(effects
 				(font
@@ -3954,7 +3922,7 @@
 		)
 		(property "Value" "1k"
 			(at 3.81 1.92 90)
-			(layer "F.Fab")
+			(layer "F.SilkS")
 			(uuid "660a2edc-ff15-4300-902a-cbf4e255d6c5")
 			(effects
 				(font
@@ -4132,9 +4100,10 @@
 		(at 129.54 40.64)
 		(descr "Mounting Hole 4.3mm, M4, generated by kicad-footprint-generator mountinghole.py")
 		(tags "mountinghole M4 ISO14580")
-		(property "Reference" "Out #3"
+		(property "Reference" "H3"
 			(at 0 -5.08 0)
-			(layer "F.SilkS")
+			(layer "F.Fab")
+			(hide yes)
 			(uuid "ef1edc1a-e0c7-4ba9-b2a5-339ca24ac0b2")
 			(effects
 				(font
@@ -4144,9 +4113,8 @@
 			)
 		)
 		(property "Value" "Out #3"
-			(at 0 4.45 0)
-			(layer "F.Fab")
-			(hide yes)
+			(at 0 -5.08 0)
+			(layer "F.SilkS")
 			(uuid "27b2c656-4729-4a62-9e2f-b00bd38299ef")
 			(effects
 				(font
@@ -4253,8 +4221,8 @@
 			)
 		)
 		(property "Value" "Battery +"
-			(at 0 4.45 0)
-			(layer "F.Fab")
+			(at 0 -5.08 0)
+			(layer "F.SilkS")
 			(uuid "0bea905c-cc3f-463e-ad8b-d3d57c4bdc20")
 			(effects
 				(font
@@ -4492,9 +4460,10 @@
 		(at 78.74 83.82 180)
 		(descr "Resistor, Axial_DIN0204 series, Axial, Horizontal, pin pitch=7.62mm, 0.167W, length*diameter=3.6*1.6mm^2, http://cdn-reichelt.de/documents/datenblatt/B400/1_4W%23YAG.pdf")
 		(tags "Resistor Axial_DIN0204 series Axial Horizontal pin pitch 7.62mm 0.167W length 3.6mm diameter 1.6mm")
-		(property "Reference" "1k, 0.1%"
+		(property "Reference" "R7"
 			(at 5.08 -2.54 0)
-			(layer "F.SilkS")
+			(layer "F.Fab")
+			(hide yes)
 			(uuid "c5b84186-4bae-43d1-adb9-9761734bfd5d")
 			(effects
 				(font
@@ -4503,10 +4472,9 @@
 				)
 			)
 		)
-		(property "Value" "1k"
-			(at 3.81 1.92 0)
-			(layer "F.Fab")
-			(hide yes)
+		(property "Value" "10k, 0.1%"
+			(at 3.81 -2.54 0)
+			(layer "F.SilkS")
 			(uuid "cda89249-fab8-4c18-8a38-1e69d5b4f1c2")
 			(effects
 				(font
@@ -4684,9 +4652,9 @@
 		(at 127 71.12 -90)
 		(descr "Resistor, Axial_DIN0204 series, Axial, Horizontal, pin pitch=7.62mm, 0.167W, length*diameter=3.6*1.6mm^2, http://cdn-reichelt.de/documents/datenblatt/B400/1_4W%23YAG.pdf")
 		(tags "Resistor Axial_DIN0204 series Axial Horizontal pin pitch 7.62mm 0.167W length 3.6mm diameter 1.6mm")
-		(property "Reference" "1k"
+		(property "Reference" "R11"
 			(at 3.81 -1.92 90)
-			(layer "F.SilkS")
+			(layer "F.Fab")
 			(uuid "ea5733c9-b8fe-4599-8b4d-c74e9c706577")
 			(effects
 				(font
@@ -4697,7 +4665,7 @@
 		)
 		(property "Value" "1k"
 			(at 3.81 1.92 90)
-			(layer "F.Fab")
+			(layer "F.SilkS")
 			(uuid "b6ec87ba-42f9-4f23-ade8-50bae26ff401")
 			(effects
 				(font
@@ -4875,9 +4843,10 @@
 		(at 58.42 40.64)
 		(descr "Mounting Hole 4.3mm, M4, generated by kicad-footprint-generator mountinghole.py")
 		(tags "mountinghole M4 ISO14580")
-		(property "Reference" "Battery -"
+		(property "Reference" "H5"
 			(at 0 -5.08 0)
-			(layer "F.SilkS")
+			(layer "F.Fab")
+			(hide yes)
 			(uuid "f82bc3a3-60ac-4790-a1b3-b02cbcd3ad77")
 			(effects
 				(font
@@ -4887,9 +4856,8 @@
 			)
 		)
 		(property "Value" "Battery -"
-			(at 0 4.45 0)
-			(layer "F.Fab")
-			(hide yes)
+			(at 0 -5.08 0)
+			(layer "F.SilkS")
 			(uuid "7be5325b-a647-47e1-9989-85a37a2f788d")
 			(effects
 				(font
@@ -4985,7 +4953,7 @@
 		(tags "CP Radial series Radial pin pitch 1.50mm diameter 4mm height 7mm Electrolytic Capacitor")
 		(property "Reference" "C1"
 			(at 2.54 -3.25 90)
-			(layer "F.SilkS")
+			(layer "F.Fab")
 			(uuid "a5cff4b7-1134-451f-aaf9-17b9b594564b")
 			(effects
 				(font
@@ -6227,9 +6195,9 @@
 		(at 55.88 91.44)
 		(descr "C, Disc series, Radial, pin pitch=2.50mm, diameter*width=5*2.5mm^2, Capacitor, http://cdn-reichelt.de/documents/datenblatt/B300/DS_KERKO_TC.pdf")
 		(tags "C Disc series Radial pin pitch 2.50mm diameter 5mm width 2.5mm Capacitor")
-		(property "Reference" "100 nF"
+		(property "Reference" "C2"
 			(at 1.25 -2.5 0)
-			(layer "F.SilkS")
+			(layer "F.Fab")
 			(uuid "9a2d3a5d-3d8b-4604-acbb-9246c1956f58")
 			(effects
 				(font
@@ -6240,7 +6208,7 @@
 		)
 		(property "Value" "100 nF"
 			(at 1.25 2.5 0)
-			(layer "F.Fab")
+			(layer "F.SilkS")
 			(uuid "02b412cc-1785-4626-9af0-47247e2c9f72")
 			(effects
 				(font
@@ -6407,9 +6375,10 @@
 		(at 58.42 55.88)
 		(descr "Resistor, Axial_DIN0617 series, Axial, Horizontal, pin pitch=20.32mm, 2W, length*diameter=17*6mm^2, http://www.vishay.com/docs/20128/wkxwrx.pdf")
 		(tags "Resistor Axial_DIN0617 series Axial Horizontal pin pitch 20.32mm 2W length 17mm diameter 6mm")
-		(property "Reference" "0.25 R"
+		(property "Reference" "R3"
 			(at 5.08 0 0)
-			(layer "F.SilkS")
+			(layer "F.Fab")
+			(hide yes)
 			(uuid "f26d3889-b71b-4b70-b81b-c97c2b7173a4")
 			(effects
 				(font
@@ -6420,7 +6389,7 @@
 		)
 		(property "Value" "0.25 R"
 			(at 10.16 0 0)
-			(layer "F.Fab")
+			(layer "F.SilkS")
 			(uuid "02886cf3-26f2-4d45-a658-18b1eed6368f")
 			(effects
 				(font
@@ -6548,17 +6517,6 @@
 			(layer "F.Fab")
 			(uuid "407b10e6-60a1-4a1c-add1-259eb2138220")
 		)
-		(fp_text user "${REFERENCE}"
-			(at 6.145 7.62 0)
-			(layer "F.Fab")
-			(uuid "5cc87b4e-23db-400e-9730-3659c1cf6bda")
-			(effects
-				(font
-					(size 1 1)
-					(thickness 0.15)
-				)
-			)
-		)
 		(pad "1" thru_hole circle
 			(at 0 0)
 			(size 2.4 2.4)
@@ -6598,9 +6556,10 @@
 		(at 83.82 147.32)
 		(descr "Soldered wire connection, for a single 4 mm² wire, reinforced insulation, conductor diameter 3mm, outer diameter 6mm, size source Multi-Contact FLEXI-xV 2.5 (https://www.staubli.com/content/dam/ecs/catalogs-brochures/TM/CAB-Main-11014119-en.pdf#page=11), bend radius 3 times outer diameter")
 		(tags "connector wire 4sqmm")
-		(property "Reference" "Baterry +"
-			(at 0 -4.2 0)
-			(layer "F.SilkS")
+		(property "Reference" "J1"
+			(at 5.08 5.08 0)
+			(layer "F.Fab")
+			(hide yes)
 			(uuid "d17144f5-9678-4e82-80b4-1357d6d56210")
 			(effects
 				(font
@@ -6610,7 +6569,7 @@
 			)
 		)
 		(property "Value" "Battery +"
-			(at 0 4.2 0)
+			(at 0 -5.08 0)
 			(layer "F.Fab")
 			(uuid "e191e70a-44fd-433c-95d4-c1079e1f5269")
 			(effects
@@ -6872,7 +6831,7 @@
 				)
 			)
 		)
-		(property "Value" "~"
+		(property "Value" "Micro-SD-adapter"
 			(at 0 2.54 90)
 			(unlocked yes)
 			(layer "F.SilkS")
@@ -7087,7 +7046,7 @@
 		(tags "ESP32")
 		(property "Reference" "U1"
 			(at 12.7 -2.1 0)
-			(layer "F.SilkS")
+			(layer "F.Fab")
 			(uuid "7013ec36-a5c0-4a56-9919-c7ea3c0bf716")
 			(effects
 				(font
@@ -8223,9 +8182,10 @@
 		(at 66.04 83.82 180)
 		(descr "Resistor, Axial_DIN0204 series, Axial, Horizontal, pin pitch=7.62mm, 0.167W, length*diameter=3.6*1.6mm^2, http://cdn-reichelt.de/documents/datenblatt/B400/1_4W%23YAG.pdf")
 		(tags "Resistor Axial_DIN0204 series Axial Horizontal pin pitch 7.62mm 0.167W length 3.6mm diameter 1.6mm")
-		(property "Reference" "10k, 0.1%"
+		(property "Reference" "R8"
 			(at 3.81 -2.54 0)
-			(layer "F.SilkS")
+			(layer "F.Fab")
+			(hide yes)
 			(uuid "7533ab06-d708-4cef-b8e0-093276b3463e")
 			(effects
 				(font
@@ -8234,10 +8194,9 @@
 				)
 			)
 		)
-		(property "Value" "10k"
-			(at 3.81 1.92 0)
-			(layer "F.Fab")
-			(hide yes)
+		(property "Value" "20k, 0.1%"
+			(at 3.81 -2.54 0)
+			(layer "F.SilkS")
 			(uuid "f00fc672-a5c4-4292-8cd6-1833b35e4aa4")
 			(effects
 				(font
@@ -8415,9 +8374,10 @@
 		(at 78.74 40.64)
 		(descr "Mounting Hole 4.3mm, M4, generated by kicad-footprint-generator mountinghole.py")
 		(tags "mountinghole M4 ISO14580")
-		(property "Reference" "Out unreg."
+		(property "Reference" "H4"
 			(at 0 -5.08 0)
-			(layer "F.SilkS")
+			(layer "F.Fab")
+			(hide yes)
 			(uuid "56a9bbf4-34d5-40dd-9598-c638710b5480")
 			(effects
 				(font
@@ -8427,9 +8387,8 @@
 			)
 		)
 		(property "Value" "Out unreg."
-			(at 0 4.45 0)
-			(layer "F.Fab")
-			(hide yes)
+			(at 0 -5.08 0)
+			(layer "F.SilkS")
 			(uuid "3e573a55-0712-451e-80c4-1b0b44f37bd1")
 			(effects
 				(font
@@ -8523,9 +8482,10 @@
 		(at 129.28 61 90)
 		(descr "TO-252/DPAK SMD package, http://www.infineon.com/cms/en/product/packages/PG-TO252/PG-TO252-3-1/")
 		(tags "DPAK TO-252 DPAK-3 TO-252-3 SOT-428")
-		(property "Reference" "IPD040N03L-G"
+		(property "Reference" "Q3"
 			(at 0 -4.5 90)
 			(layer "F.SilkS")
+			(hide yes)
 			(uuid "9ae74c86-7cfe-496a-ac12-22ca90cf85b6")
 			(effects
 				(font
@@ -8535,9 +8495,8 @@
 			)
 		)
 		(property "Value" "IPD040N03L-G"
-			(at 0 4.5 90)
-			(layer "F.Fab")
-			(hide yes)
+			(at 0 -4.82 90)
+			(layer "F.SilkS")
 			(uuid "f5a555a2-fa37-40cf-9a20-62c6d5af672d")
 			(effects
 				(font

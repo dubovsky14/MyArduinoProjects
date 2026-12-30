@@ -5222,7 +5222,7 @@
 				)
 			)
 		)
-		(property "Value" ""
+		(property "Value" "Micro-SD-adapter"
 			(at 132.08 52.07 0)
 			(show_name no)
 			(do_not_autoplace no)
@@ -5616,7 +5616,7 @@
 		(fields_autoplaced yes)
 		(uuid "23a98efe-30c2-4f61-bf54-4f17ab5e1967")
 		(property "Reference" "RTC1"
-			(at 301.244 88.9 0)
+			(at 301.244 86.36 0)
 			(show_name no)
 			(do_not_autoplace no)
 			(effects
@@ -5625,8 +5625,8 @@
 				)
 			)
 		)
-		(property "Value" ""
-			(at 300.99 109.22 0)
+		(property "Value" "RTC-DS3231-AT24C32"
+			(at 301.244 88.9 0)
 			(show_name no)
 			(do_not_autoplace no)
 			(effects
@@ -6213,7 +6213,7 @@
 				(justify right)
 			)
 		)
-		(property "Value" "10k"
+		(property "Value" "10k, 0.1%"
 			(at 92.71 72.3899 0)
 			(show_name no)
 			(do_not_autoplace no)
@@ -6373,7 +6373,7 @@
 				)
 			)
 		)
-		(property "Value" "Conn_01x10_Pin"
+		(property "Value" "Connection to upper board"
 			(at 144.78 226.06 90)
 			(show_name no)
 			(do_not_autoplace no)
@@ -7339,7 +7339,7 @@
 				(justify left)
 			)
 		)
-		(property "Value" "1k"
+		(property "Value" "1k, 0.1%"
 			(at 92.71 82.5499 0)
 			(show_name no)
 			(do_not_autoplace no)
@@ -8563,7 +8563,7 @@
 				)
 			)
 		)
-		(property "Value" "1k"
+		(property "Value" "10k, 0.1%"
 			(at 289.56 179.07 90)
 			(show_name no)
 			(do_not_autoplace no)
@@ -8723,7 +8723,7 @@
 				)
 			)
 		)
-		(property "Value" "10k"
+		(property "Value" "20k, 0.1%"
 			(at 300.99 179.07 90)
 			(show_name no)
 			(do_not_autoplace no)
@@ -8961,7 +8961,7 @@
 				)
 			)
 		)
-		(property "Value" "OKI-78SR-5_1.5-W36H-C"
+		(property "Value" "12V -> 5V"
 			(at 125.73 60.96 0)
 			(show_name no)
 			(do_not_autoplace no)

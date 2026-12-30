@@ -729,7 +729,7 @@
         "uuid": "9552cdd3-90d4-4ecb-814b-4cb4356cf369"
       }
     ],
-    "used_designators": "#PWR1-12,C1-2,H1-6,J1-8,MicroSD1,Q1-3,R1-11,RTC1,U1-4",
+    "used_designators": "#PWR1-12,100nF1,10k\\,0.1%1-2,1k1-3,1k\\,0.1%1,1uF1,20k\\,0.1%1,C1-2,H1-6,IPD040N03L\\-G1-3,J1-8,MicroSD1,Q1-3,R1-11,RTC1,U1-4",
     "variants": []
   },
   "sheets": [
